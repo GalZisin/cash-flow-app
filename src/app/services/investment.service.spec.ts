@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { InvestmentService } from './investment.service';
 import { Investment, Snapshot, Transaction } from '../models/investment.model';
 
@@ -222,3 +222,63 @@ describe('InvestmentService.toCurrency', () => {
   });
 });
 
+
+
+describe('InvestmentService signals and reactive state', () => {
+  let service: InvestmentService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    });
+    service = TestBed.inject(InvestmentService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('provides an investments signal that reflects loaded items', () => {
+    expect(service.investments()).toEqual([]);
+
+    const mockData: Investment[] = [
+      { id: 'inv1', name: 'Test Fund', type: 'fund', snapshots: [], transactions: [] }
+    ];
+
+    service.load().subscribe();
+    const req = httpMock.expectOne(r => r.url.endsWith('/investments'));
+    expect(req.request.method).toBe('GET');
+    req.flush(mockData);
+
+    expect(service.investments().length).toBe(1);
+    expect(service.investments()[0].name).toBe('Test Fund');
+  });
+
+  it('updates signal on add, update, and delete', () => {
+    const inv1: Investment = { id: 'inv1', name: 'Fund 1', type: 'fund', snapshots: [], transactions: [] };
+    const inv2: Investment = { id: 'inv2', name: 'Fund 2', type: 'fund', snapshots: [], transactions: [] };
+
+    // Add
+    service.add(inv1).subscribe();
+    httpMock.expectOne(r => r.url.endsWith('/investments')).flush(inv1);
+    expect(service.investments()).toEqual([inv1]);
+
+    service.add(inv2).subscribe();
+    httpMock.expectOne(r => r.url.endsWith('/investments')).flush(inv2);
+    expect(service.investments().length).toBe(2);
+
+    // Update
+    const updated1 = { ...inv1, name: 'Updated Fund 1' };
+    service.update('inv1', { name: 'Updated Fund 1' }).subscribe();
+    httpMock.expectOne(r => r.url.endsWith('/investments/inv1')).flush(updated1);
+    expect(service.investments().find(i => i.id === 'inv1')?.name).toBe('Updated Fund 1');
+
+    // Delete
+    service.delete('inv2').subscribe();
+    httpMock.expectOne(r => r.url.endsWith('/investments/inv2')).flush({});
+    expect(service.investments().length).toBe(1);
+    expect(service.investments()[0].id).toBe('inv1');
+  });
+});

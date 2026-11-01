@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, FormControl, AbstractControl } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +13,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { registerLocaleData } from '@angular/common';
 import localeHe from '@angular/common/locales/he'; // Import Hebrew locale data
 import { combineLatest, firstValueFrom } from 'rxjs';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService, LangChangeEvent } from '@ngx-translate/core';
 import { CashFlowService } from '../../../services/cash-flow.service';
 import { CashFlowCalculationService, MonthValues } from '../../../services/cash-flow-calculation.service';
@@ -55,6 +55,7 @@ registerLocaleData(localeHe);
     StaggerFadeInDirective,
     AnimateProgressDirective
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [DecimalPipe],
   templateUrl: './cash-flow-table.component.html',
   styleUrl: './cash-flow-table.component.scss'
@@ -76,6 +77,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   private decimalPipe = inject(DecimalPipe);
   private calc = inject(CashFlowCalculationService);
   private excelExport = inject(CashFlowExcelExportService);
+  private destroyRef = inject(DestroyRef);
   /** Maps the stored row color (a hex kept for backwards compatibility) to the
    *  data-row-color key the SCSS styles through the theme's status tokens. */
   rowColorKey(hexColor: string | null | undefined): RowColorKey | null {
@@ -87,7 +89,12 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   activeRowCtrl: AbstractControl | null = null;
   activeRowIndex = 0;
   focusedField: Record<string, boolean> = {};
-  isLoading = false;
+  private _isLoading = false;
+  get isLoading(): boolean { return this._isLoading; }
+  set isLoading(val: boolean) {
+    this._isLoading = val;
+    this.cdr.markForCheck();
+  }
   animationsEnabled = false;
   lastSavedAt: string | null = null;
   private isInitialized = false;
@@ -195,7 +202,9 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     }
 
     // האזנה לשינויים בפריסות - עדכון התצוגה ושמירה אוטומטית לקובץ ה-JSON
-    this.installmentItems$.subscribe(() => {
+    this.installmentItems$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
       const currentInstallments = this.installmentService.items();
       if (!this.isInitialized) {
         this.previousInstallments = [...currentInstallments];
@@ -216,7 +225,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     combineLatest([
       this.installmentService.load(),
       this.cashFlowService.load()
-    ]).subscribe(([_, data]: [unknown, { months: any[] }]) => {
+    ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([_, data]: [unknown, { months: any[] }]) => {
       if (data && data.months?.length) {
         data.months.forEach((m: any) => {
           const rawDate = new Date(m.month);
@@ -306,7 +315,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   private animateTableRows(): void {
     // המתנה קצרה לוודא שה-DOM מוכן
     setTimeout(() => {
-      const rows = document.querySelectorAll('.mat-mdc-row');
+      const container = this.tableContainer?.nativeElement as HTMLElement;
+      const rows = (container || document).querySelectorAll('.mat-mdc-row');
 
       if (rows.length > 0) {
         // הגדרת מצב התחלתי
@@ -396,8 +406,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   // --- Defaults dialog (CashFlowDefaultsDialogComponent loads, edits and saves the defaults itself) ---
   showDefaultsDialog = false;
-  openDefaultsDialog() { this.showDefaultsDialog = true; }
-  closeDefaultsDialog() { this.showDefaultsDialog = false; }
+  openDefaultsDialog() { this.showDefaultsDialog = true; this.cdr.markForCheck(); }
+  closeDefaultsDialog() { this.showDefaultsDialog = false; this.cdr.markForCheck(); }
 
   // --- Duplicate month ---
   duplicateMonth(monthIndex: number) {
@@ -442,6 +452,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   confirmDeleteExpense(monthIndex: number, expenseIndex: number, type: 'regular' | 'special' | 'additionalIncome') {
     this.pendingDeleteExpense = { monthIndex, expenseIndex, type };
+    this.cdr.markForCheck();
   }
 
   doDeleteExpense() {
@@ -459,6 +470,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   }
 
   cancelDeleteExpense() {
+    this.cdr.markForCheck();
     this.pendingDeleteExpense = null;
   }
 
@@ -573,6 +585,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   }
 
   refreshDataSource() {
+    this.cdr.markForCheck();
     this.dataSource.data = [...this.months.controls];
   }
 
@@ -583,7 +596,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     const nextMonth = new Date(lastMonthDate.getFullYear(), lastMonthDate.getMonth() + 1, 1);
     const lastEndingBalance = lastCtrl.get('endingBalance')?.value || 0;
 
-    this.cashFlowService.loadDefaults().subscribe(defaults => {
+    this.cashFlowService.loadDefaults().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(defaults => {
       const newMonth = this.createMonth(nextMonth, lastEndingBalance);
       newMonth.get('income')?.setValue(defaults.income, { emitEvent: false });
       newMonth.get('mortgagePayment')?.setValue(defaults.mortgagePayment, { emitEvent: false });
@@ -625,7 +638,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
    */
   private animateNewRow(): void {
     setTimeout(() => {
-      const rows = document.querySelectorAll('.mat-mdc-row');
+      const container = this.tableContainer?.nativeElement as HTMLElement;
+      const rows = (container || document).querySelectorAll('.mat-mdc-row');
       const lastRow = rows[rows.length - 1];
 
       if (lastRow) {
@@ -665,7 +679,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
         endingBalance: ctrl.get('endingBalance')?.value
       }))
     };
-    this.cashFlowService.save(data).subscribe({
+    this.cashFlowService.save(data).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.lastSavedAt = new Date().toLocaleString('he-IL', {
           day: '2-digit',
@@ -676,7 +690,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
         });
         this.cdr.detectChanges();
         if (!silent) {
-          this.translate.get('CASH_FLOW.SAVED_SUCCESS').subscribe(msg =>
+          this.translate.get('CASH_FLOW.SAVED_SUCCESS').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(msg =>
             this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-success' })
           );
         }
@@ -742,6 +756,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   focusField(key: string) {
     this.focusedField[key] = true;
+    this.cdr.markForCheck();
     // המתנה לרינדור של ה-input (בגלל ה-ngIf) ואז ביצוע פוקוס
     setTimeout(() => {
       const el = document.querySelector(`input[data-focus-key="${key}"]`) as HTMLInputElement;
@@ -749,7 +764,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     }, 0);
   }
 
-  blurField(key: string) { this.focusedField[key] = false; }
+  blurField(key: string) { this.focusedField[key] = false; this.cdr.markForCheck(); }
 
   /**
    * גולל את הטבלה לשורת החודש הנוכחי.
@@ -874,9 +889,10 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
       .map(r => ({ key: monthKey(r.month), label: label.format(r.month) }))
       .sort((a, b) => a.key.localeCompare(b.key));
     this.showPdfDialog = true;
+    this.cdr.markForCheck();
   }
 
-  closePdfDialog() { this.showPdfDialog = false; }
+  closePdfDialog() { this.showPdfDialog = false; this.cdr.markForCheck(); }
 
   onPdfConfirmed(options: ReportOptions) {
     this.lastPdfOptions = options;

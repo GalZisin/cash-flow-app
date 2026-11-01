@@ -3,6 +3,7 @@ import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { CashFlowService } from '../../../services/cash-flow.service';
 import { CashFlowExcelExportService } from '../../../services/cash-flow-excel-export.service';
+import { InstallmentService } from '../../../services/installment.service';
 
 import { CashFlowTableComponent } from './cash-flow-table.component';
 
@@ -106,5 +107,18 @@ describe('CashFlowTableComponent', () => {
     expect(fetchSaved).toHaveBeenCalledTimes(1);
     expect(exportToFile).toHaveBeenCalledOnceWith(saved);
     expect(component.isExportingExcel).toBeFalse();
+  });
+
+  it('unsubscribes from installment updates when destroyed', () => {
+    const installmentService = TestBed.inject(InstallmentService);
+    const saveSpy = spyOn(component, 'save');
+
+    fixture.destroy();
+
+    (installmentService as any)._items.set([
+      { id: 'inst-1', name: 'Loan 1', totalAmount: 1000, paymentType: 'manual', monthlyPayment: 100, installmentsCount: 10, startDate: '2026-01-01' }
+    ]);
+
+    expect(saveSpy).not.toHaveBeenCalled();
   });
 });

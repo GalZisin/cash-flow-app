@@ -1,6 +1,7 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, tap } from 'rxjs';
+import { tap } from 'rxjs';
 import { Investment, Snapshot, Transaction, SimulationRule, PeriodReturn, InvestmentCurrency } from '../models/investment.model';
 import { environment } from '../../environments/environment';
 import { DEFAULT_USD_ILS_RATE, effectiveUsdIlsRate } from './exchange-rate.service';
@@ -10,18 +11,19 @@ const MS_YEAR = 365.25 * 24 * 3600 * 1000;
 @Injectable({ providedIn: 'root' })
 export class InvestmentService {
   private readonly url = `${environment.apiUrl}/investments`;
-  private _investments = new BehaviorSubject<Investment[]>([]);
-  investments$ = this._investments.asObservable();
+  private readonly _investments = signal<Investment[]>([]);
+  readonly investments = this._investments.asReadonly();
+  readonly investments$ = toObservable(this._investments);
 
   constructor(private http: HttpClient) { }
 
   private patch(updated: Investment) {
-    this._investments.next(this._investments.value.map(i => i.id === updated.id ? updated : i));
+    this._investments.update(items => items.map(i => i.id === updated.id ? updated : i));
   }
 
   load() {
     return this.http.get<Investment[]>(this.url).pipe(
-      tap(data => this._investments.next(data.map(inv => ({
+      tap(data => this._investments.set(data.map(inv => ({
         ...inv,
         snapshots: inv.snapshots ?? [],
         transactions: inv.transactions ?? []
@@ -31,7 +33,7 @@ export class InvestmentService {
 
   add(investment: Omit<Investment, 'id'>) {
     return this.http.post<Investment>(this.url, investment).pipe(
-      tap(inv => this._investments.next([...this._investments.value, inv]))
+      tap(inv => this._investments.update(items => [...items, inv]))
     );
   }
 
@@ -43,7 +45,7 @@ export class InvestmentService {
 
   delete(id: string) {
     return this.http.delete(`${this.url}/${id}`).pipe(
-      tap(() => this._investments.next(this._investments.value.filter(i => i.id !== id)))
+      tap(() => this._investments.update(items => items.filter(i => i.id !== id)))
     );
   }
 
