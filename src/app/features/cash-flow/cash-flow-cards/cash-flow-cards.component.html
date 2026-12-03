@@ -220,11 +220,14 @@
                     <input [id]="'addIncDesc_' + currentIndex() + '_' + j"
                       [formControl]="$any(expCtrl.get('description'))"
                       [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                      (input)="dirtyChange.emit()"
+                      (blur)="commitHistory.emit()"
                       class="row-desc-input" />
                     <input type="number" [id]="'addIncAmt_' + currentIndex() + '_' + j"
                       [formControl]="$any(expCtrl.get('amount'))"
                       [placeholder]="'CASH_FLOW.AMOUNT' | translate"
                       (input)="calculate.emit()"
+                      (blur)="commitHistory.emit()"
                       class="row-amt-input" />
                     <button mat-icon-button color="warn"
                       (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'additionalIncome' })"
@@ -264,11 +267,14 @@
                       <input [id]="'regExpDesc_' + currentIndex() + '_' + j"
                         [formControl]="$any(expCtrl.get('description'))"
                         [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                        (input)="dirtyChange.emit()"
+                        (blur)="commitHistory.emit()"
                         class="row-desc-input" />
                       <input type="number" [id]="'regExpAmt_' + currentIndex() + '_' + j"
                         [formControl]="$any(expCtrl.get('amount'))"
                         [placeholder]="'CASH_FLOW.AMOUNT' | translate"
                         (input)="calculate.emit()"
+                        (blur)="commitHistory.emit()"
                         class="row-amt-input" />
                       <button mat-icon-button color="warn"
                         (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'regular' })"
@@ -278,7 +284,7 @@
                     </div>
                     <app-expense-category-selector
                       [selectedCategory]="$any(expCtrl.get('category')?.value)"
-                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event)" />
+                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event); commitHistory.emit()" />
                   </div>
                 }
                 <button mat-stroked-button (click)="addExpense.emit({ monthIndex: currentIndex(), type: 'regular' })" class="add-sub-btn">
@@ -312,11 +318,14 @@
                       <input [id]="'specExpDesc_' + currentIndex() + '_' + j"
                         [formControl]="$any(expCtrl.get('description'))"
                         [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                        (input)="dirtyChange.emit()"
+                        (blur)="commitHistory.emit()"
                         class="row-desc-input" />
                       <input type="number" [id]="'specExpAmt_' + currentIndex() + '_' + j"
                         [formControl]="$any(expCtrl.get('amount'))"
                         [placeholder]="'CASH_FLOW.AMOUNT' | translate"
                         (input)="calculate.emit()"
+                        (blur)="commitHistory.emit()"
                         class="row-amt-input" />
                       <button mat-icon-button color="warn"
                         (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'special' })"
@@ -326,7 +335,7 @@
                     </div>
                     <app-expense-category-selector
                       [selectedCategory]="$any(expCtrl.get('category')?.value)"
-                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event)" />
+                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event); commitHistory.emit()" />
                   </div>
                 }
                 <button mat-stroked-button (click)="addExpense.emit({ monthIndex: currentIndex(), type: 'special' })" class="add-sub-btn">

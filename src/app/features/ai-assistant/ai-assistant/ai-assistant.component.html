@@ -142,7 +142,7 @@
             @if (summary() && !summaryLoading()) {
               <div class="summary-item">
                 <span class="label">{{ 'AI.BALANCE' | translate }}</span>
-                <span class="value text-success">₪{{ (realCurrentBalance() || summary()?.currentBalance) | number:'1.0-0' }}</span>
+                <span class="value text-success">₪{{ (realCurrentBalance() ?? summary()?.currentBalance) | number:'1.0-0' }}</span>
               </div>
               <div class="summary-item">
                 <span class="label">{{ 'AI.AVG_INCOME' | translate }}</span>

@@ -57,6 +57,8 @@ export class CashFlowCardsComponent implements OnInit {
   @Output() addExpense = new EventEmitter<{ monthIndex: number; type: string }>();
   @Output() colorRow = new EventEmitter<{ monthCtrl: any; index: number }>();
   @Output() loanChange = new EventEmitter<number>();
+  @Output() commitHistory = new EventEmitter<void>();
+  @Output() dirtyChange = new EventEmitter<void>();
 
   private installmentService = inject(InstallmentService);
   private decimalPipe = inject(DecimalPipe);
@@ -80,6 +82,16 @@ export class CashFlowCardsComponent implements OnInit {
 
   ngOnInit(): void {
     this.goToCurrentMonth();
+  }
+
+  refresh(): void {
+    const maxIndex = Math.max(0, (this.months?.length ?? 1) - 1);
+    if (this.currentIndex() > maxIndex) {
+      this.currentIndex.set(maxIndex);
+    } else if (this.currentIndex() < 0) {
+      this.currentIndex.set(0);
+    }
+    this.cdr.markForCheck();
   }
 
   get currentMonthCtrl(): FormGroup | null {
@@ -190,6 +202,8 @@ export class CashFlowCardsComponent implements OnInit {
 
   blurField(key: string): void {
     this.focusedField[key] = false;
+    this.commitHistory.emit();
+    this.cdr.markForCheck();
   }
 
   // --- Tooltips & sums ---

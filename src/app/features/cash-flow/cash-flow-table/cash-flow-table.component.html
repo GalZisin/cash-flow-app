@@ -7,10 +7,17 @@
   }
 
   <div class="actions" [class.content-hidden]="isLoading">
-    <div class="save-status" *ngIf="lastSavedAt">
-      <span class="save-status-dot"></span>
-      <span>נשמר לאחרונה: {{ lastSavedAt }}</span>
-    </div>
+    @if (!isSimulation && hasUnsavedChanges) {
+      <div class="save-status dirty-status" data-testid="unsaved-changes-badge">
+        <span class="save-status-dot dirty-dot"></span>
+        <span>{{ 'CASH_FLOW.UNSAVED_CHANGES' | translate }}</span>
+      </div>
+    } @else if (lastSavedAt) {
+      <div class="save-status">
+        <span class="save-status-dot"></span>
+        <span>{{ 'CASH_FLOW.LAST_SAVED' | translate }}: {{ lastSavedAt }}</span>
+      </div>
+    }
     <button mat-raised-button color="primary" (click)="addMonth()" [title]="'CASH_FLOW.ADD_MONTH' | translate" [attr.aria-label]="'CASH_FLOW.ADD_MONTH' | translate">
       {{ 'CASH_FLOW.ADD_MONTH' | translate }}
     </button>
@@ -24,6 +31,20 @@
       <mat-icon>today</mat-icon>
       {{ 'CASH_FLOW.GO_TO_CURRENT_MONTH' | translate }}
     </button>
+    <button mat-stroked-button class="no-print" (click)="undo()" [disabled]="!canUndo"
+      [matTooltip]="('CASH_FLOW.UNDO' | translate) + ' (Ctrl+Z)'"
+      [attr.aria-label]="'CASH_FLOW.UNDO' | translate"
+      data-testid="undo-btn">
+      <mat-icon>undo</mat-icon>
+      {{ 'CASH_FLOW.UNDO' | translate }}
+    </button>
+    <button mat-stroked-button class="no-print" (click)="redo()" [disabled]="!canRedo"
+      [matTooltip]="('CASH_FLOW.REDO' | translate) + ' (Ctrl+Y)'"
+      [attr.aria-label]="'CASH_FLOW.REDO' | translate"
+      data-testid="redo-btn">
+      <mat-icon>redo</mat-icon>
+      {{ 'CASH_FLOW.REDO' | translate }}
+    </button>
     <button mat-stroked-button (click)="toggleViewMode()" class="no-print view-mode-btn"
       [title]="(viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate"
       [attr.aria-label]="(viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate">
@@ -31,7 +52,7 @@
       <span>{{ (viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate }}</span>
     </button>
     <span class="spacer"></span>
-    <button mat-raised-button color="warn" (click)="save()" [title]="'CASH_FLOW.SAVE' | translate" [attr.aria-label]="'CASH_FLOW.SAVE' | translate" *ngIf="!isSimulation">
+    <button mat-raised-button color="warn" (click)="save()" [class.has-unsaved]="hasUnsavedChanges" [title]="'CASH_FLOW.SAVE' | translate" [attr.aria-label]="'CASH_FLOW.SAVE' | translate" *ngIf="!isSimulation">
       {{ 'CASH_FLOW.SAVE' | translate }}
     </button>
     <button mat-raised-button color="accent" (click)="print()" [title]="'CASH_FLOW.EXPORT_PDF' | translate" [attr.aria-label]="'CASH_FLOW.EXPORT_PDF' | translate">
@@ -58,7 +79,9 @@
       (addExpense)="onAddExpenseFromCard($event)"
       (deleteExpense)="onDeleteExpenseFromCard($event)"
       (loanChange)="onLoanPaymentChange($event)"
-      (colorRow)="onColorRowFromCard()" />
+      (colorRow)="onColorRowFromCard()"
+      (commitHistory)="commitHistory()"
+      (dirtyChange)="refreshDirtyState()" />
   } @else {
   <div class="table-container" #tableContainer>
     <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
@@ -149,7 +172,7 @@
               @for (expCtrl of getAdditionalIncomes(i).controls; track expCtrl; let j = $index) {
                 <div class="expense-item-block">
                   <div class="expense-row">
-                    <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getAdditionalIncomeDescription(i, j)" />
+                    <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getAdditionalIncomeDescription(i, j)" (input)="refreshDirtyState()" (blur)="commitHistory()" />
                   @if (!focusedField['add_inc_' + i + '_' + j]) {
                     <span class="amount-display" (click)="focusField('add_inc_' + i + '_' + j)">
                       {{ getAdditionalIncomeAmount(i, j).value | number:'1.0-0' }} ₪
@@ -249,7 +272,7 @@
               @for (expCtrl of getRegularExpenses(i).controls; track expCtrl; let j = $index) {
                 <div class="expense-item-block">
                   <div class="expense-row">
-                    <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getExpenseDescription(i, j)" />
+                    <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getExpenseDescription(i, j)" (input)="refreshDirtyState()" (blur)="commitHistory()" />
                     @if (!focusedField['reg_' + i + '_' + j]) {
                       <span class="amount-display" (click)="focusField('reg_' + i + '_' + j)">
                         {{ getExpenseAmount(i, j).value | number:'1.0-0' }} ₪
@@ -270,7 +293,7 @@
                   </div>
                   <app-expense-category-selector
                     [selectedCategory]="getExpenseCategory(i, j).value"
-                    (selectedCategoryChange)="getExpenseCategory(i, j).setValue($event)" />
+                    (selectedCategoryChange)="onExpenseCategoryChange(i, j, 'regular', $event)" />
                   </div>
                 }
                 <button mat-button (click)="addRegularExpense(i)">{{ 'CASH_FLOW.ADD_EXPENSE' | translate }}</button>
@@ -301,7 +324,7 @@
                 @for (expCtrl of getSpecialExpenses(i).controls; track expCtrl; let j = $index) {
                   <div class="expense-item-block">
                     <div class="expense-row">
-                      <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getSpecialExpenseDescription(i, j)" />
+                      <input dir="rtl" placeholder="תיאור" title="תיאור" aria-label="תיאור" [formControl]="getSpecialExpenseDescription(i, j)" (input)="refreshDirtyState()" (blur)="commitHistory()" />
                       @if (!focusedField['spec_' + i + '_' + j]) {
                         <span class="amount-display" (click)="focusField('spec_' + i + '_' + j)">
                           {{ getSpecialExpenseAmount(i, j).value | number:'1.0-0' }} ₪
@@ -322,7 +345,7 @@
                     </div>
                     <app-expense-category-selector
                       [selectedCategory]="getSpecialExpenseCategory(i, j).value"
-                      (selectedCategoryChange)="getSpecialExpenseCategory(i, j).setValue($event)" />
+                      (selectedCategoryChange)="onExpenseCategoryChange(i, j, 'special', $event)" />
                     </div>
                   }
                   <button mat-button (click)="addSpecialExpense(i)">{{ 'CASH_FLOW.ADD_EXPENSE' | translate }}</button>
@@ -398,6 +421,30 @@
           <div class="d-flex gap-2 justify-content-center">
             <button mat-raised-button color="warn" (click)="doDeleteExpense()">{{ 'CASH_FLOW.DELETE_YES' | translate }}</button>
             <button mat-button (click)="cancelDeleteExpense()">{{ 'CASH_FLOW.DELETE_NO' | translate }}</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Unsaved changes leave confirmation overlay -->
+    @if (pendingLeavePrompt) {
+      <div class="cf-overlay position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center no-print" data-testid="unsaved-leave-dialog">
+        <div class="cf-confirm-card card p-4 text-center">
+          <div class="cf-confirm-icon mb-2">
+            <span class="cf-confirm-warn"><mat-icon>warning_amber</mat-icon></span>
+          </div>
+          <div class="cf-confirm-title mb-1">{{ 'CASH_FLOW.UNSAVED_LEAVE_TITLE' | translate }}</div>
+          <div class="cf-confirm-msg mb-4">{{ 'CASH_FLOW.UNSAVED_LEAVE_MSG' | translate }}</div>
+          <div class="d-flex flex-wrap gap-2 justify-content-center">
+            <button mat-raised-button color="primary" [disabled]="isSavingBeforeLeave" (click)="saveAndLeave()">
+              {{ 'CASH_FLOW.UNSAVED_SAVE_AND_LEAVE' | translate }}
+            </button>
+            <button mat-raised-button color="warn" [disabled]="isSavingBeforeLeave" (click)="resolveLeave(true)">
+              {{ 'CASH_FLOW.UNSAVED_DISCARD_AND_LEAVE' | translate }}
+            </button>
+            <button mat-button [disabled]="isSavingBeforeLeave" (click)="resolveLeave(false)">
+              {{ 'CASH_FLOW.UNSAVED_STAY' | translate }}
+            </button>
           </div>
         </div>
       </div>

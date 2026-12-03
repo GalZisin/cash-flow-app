@@ -17,17 +17,12 @@ router.get('/', asyncHandler(async (req, res) => {
  * Create new conversation
  */
 router.post('/', asyncHandler(async (req, res) => {
-    // Generate ID using timestamp for compatibility
     const conversation = {
         title: req.body.title || 'שיחה חדשה',
         messages: req.body.messages || []
     };
 
     const created = await conversationsService.createConversation(conversation);
-
-    // Override UUID with timestamp-based ID for compatibility
-    created.id = Date.now().toString();
-
     res.json(created);
 }));
 

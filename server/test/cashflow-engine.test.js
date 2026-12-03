@@ -212,3 +212,20 @@ test('buildSummary investments: latest value by date, 12-month change and net de
     assert.equal(empty.currentValue, null);
     assert.equal(empty.change, undefined);
 });
+
+test('buildSummary uses the passed today parameter for currentBalance, period split and forecast months', () => {
+    const months = [
+        { month: '2025-01-01T00:00:00.000Z', startingBalance: 10000, income: 15000, mortgagePayment: 5000, loanPayment: 0, installmentsPayment: 0, regularExpenses: [{ description: 'a', amount: 5000 }], specialExpenses: [], endingBalance: 15000 },
+        { month: '2025-02-01T00:00:00.000Z', startingBalance: 15000, income: 15000, mortgagePayment: 5000, loanPayment: 0, installmentsPayment: 0, regularExpenses: [{ description: 'a', amount: 5000 }], specialExpenses: [], endingBalance: 20000 },
+        { month: '2025-03-01T00:00:00.000Z', startingBalance: 20000, income: 15000, mortgagePayment: 5000, loanPayment: 0, installmentsPayment: 0, regularExpenses: [{ description: 'a', amount: 5000 }], specialExpenses: [{ description: 'Future', amount: 1200, category: 'CAR' }], endingBalance: 23800 }
+    ];
+    const summary = buildSummary({ cashFlow: { months }, today: '2025-02-15' });
+
+    assert.equal(summary.asOf, '2025-02-15');
+    assert.equal(summary.currentBalance, 20000);
+    assert.deepEqual(summary.recentMonths.map(m => m.month), ['2025-01', '2025-02']);
+    assert.equal(summary.forecast[0].month, '2025-03');
+    assert.deepEqual(summary.upcomingSpecialExpenses, [
+        { month: '2025-03', description: 'Future', category: 'CAR', amount: 1200 }
+    ]);
+});

@@ -4,6 +4,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { FinancialGoal, GoalMilestone, GoalType, GoalScheduleType } from '../../models/goal.model';
 import { GoalsService } from '../../services/goals.service';
 import { CashFlowSimulationService } from '../../services/cash-flow-simulation.service';
@@ -149,24 +150,17 @@ export class GoalsComponent implements OnInit {
         const allGoals = [...this.goalsService.goals()];
 
         if (allGoals.length > 0) {
-            // מחיקה של כל היעדים אחד אחרי השני
-            let deleteCount = 0;
-            allGoals.forEach(goal => {
-                this.goalsService.remove(goal.id).subscribe({
-                    next: () => {
-                        deleteCount++;
-                        if (deleteCount === allGoals.length) {
-                            // לאחר מחיקת כל היעדים, רענן את הסימולציה
-                            this.simulationService.refreshFromOriginal();
-                            this.translate.get('GOALS.REFRESH_SUCCESS')
-                                .subscribe(msg => this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-success' }));
-                        }
-                    },
-                    error: () => {
-                        this.translate.get('GOALS.REFRESH_ERROR')
-                            .subscribe(msg => this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-error' }));
-                    }
-                });
+            forkJoin(allGoals.map(goal => this.goalsService.remove(goal.id))).subscribe({
+                next: () => {
+                    this.simulationService.refreshFromOriginal();
+                    this.goalsService.loadOverview().subscribe();
+                    this.translate.get('GOALS.REFRESH_SUCCESS')
+                        .subscribe(msg => this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-success' }));
+                },
+                error: () => {
+                    this.translate.get('GOALS.REFRESH_ERROR')
+                        .subscribe(msg => this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-error' }));
+                }
             });
         } else {
             // אין יעדים - רק רענן את הסימולציה

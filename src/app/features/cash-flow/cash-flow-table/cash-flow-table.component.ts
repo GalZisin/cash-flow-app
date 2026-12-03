@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef, ChangeDetectionStrategy, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, FormControl, AbstractControl } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { registerLocaleData } from '@angular/common';
 import localeHe from '@angular/common/locales/he'; // Import Hebrew locale data
-import { combineLatest, firstValueFrom } from 'rxjs';
+import { combineLatest, firstValueFrom, Observable, Subject } from 'rxjs';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService, LangChangeEvent } from '@ngx-translate/core';
 import { CashFlowService } from '../../../services/cash-flow.service';
@@ -20,6 +20,8 @@ import { CashFlowCalculationService, MonthValues } from '../../../services/cash-
 import { InstallmentService } from '../../../services/installment.service';
 import { CashFlowExcelExportService } from '../../../services/cash-flow-excel-export.service';
 import { buildExportMonthRows, ExportMonthInput, ExportMonthRow, rowColorKey, RowColorKey } from '../../../utils/cash-flow-export.util';
+import { CashFlowHistory, CashFlowMonthSnapshot, serializeCashFlowSnapshot } from '../../../utils/cash-flow-history.util';
+import { HasUnsavedChanges } from '../../../guards/unsaved-changes.guard';
 import { CashFlowPrintReportComponent } from '../cash-flow-print-report/cash-flow-print-report.component';
 import { CashFlowPdfDialogComponent, ReportMonthOption } from '../cash-flow-pdf-dialog/cash-flow-pdf-dialog.component';
 import { filterRowsByRange, ReportOptions, reportFileName } from '../../../utils/cash-flow-report.util';
@@ -62,7 +64,7 @@ registerLocaleData(localeHe);
   templateUrl: './cash-flow-table.component.html',
   styleUrl: './cash-flow-table.component.scss'
 })
-export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges {
+export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy, HasUnsavedChanges {
   @ViewChild('tableContainer') tableContainer!: ElementRef;
   @ViewChild(CashFlowCardsComponent) cardsComponent?: CashFlowCardsComponent;
 
@@ -101,6 +103,11 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   }
   animationsEnabled = false;
   lastSavedAt: string | null = null;
+  hasUnsavedChanges = false;
+  pendingLeavePrompt = false;
+  isSavingBeforeLeave = false;
+  readonly history = new CashFlowHistory(50);
+  private leaveSubject: Subject<boolean> | null = null;
   private isInitialized = false;
   private readonly minLoadingDisplayMs = 650;
   private readonly loaderRevealDelayMs = 250;
@@ -284,6 +291,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
       this.refreshDataSource();
       this.cashFlowForm.updateValueAndValidity();
       this.isInitialized = true;
+      this.history.reset(this.captureSnapshot());
+      this.refreshDirtyState();
 
       const elapsed = Date.now() - this.loadingStartedAt;
       const remainingDisplayMs = Math.max(this.minLoadingDisplayMs - elapsed, 0);
@@ -300,6 +309,232 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   ngAfterViewInit(): void {
     requestAnimationFrame(() => this.scheduleDataLoaderOverlay());
+  }
+
+  ngOnDestroy(): void {
+    if (this.leaveSubject) {
+      this.leaveSubject.next(false);
+      this.leaveSubject.complete();
+      this.leaveSubject = null;
+    }
+  }
+
+  get canUndo(): boolean {
+    return this.isInitialized && this.history.canUndo;
+  }
+
+  get canRedo(): boolean {
+    return this.isInitialized && this.history.canRedo;
+  }
+
+  canDeactivate(): boolean | Observable<boolean> {
+    if (this.isSimulation || !this.hasUnsavedChanges) {
+      return true;
+    }
+    if (this.leaveSubject) {
+      return this.leaveSubject.asObservable();
+    }
+    this.leaveSubject = new Subject<boolean>();
+    this.pendingLeavePrompt = true;
+    this.cdr.detectChanges();
+    return this.leaveSubject.asObservable();
+  }
+
+  resolveLeave(allow: boolean): void {
+    this.pendingLeavePrompt = false;
+    const subject = this.leaveSubject;
+    this.leaveSubject = null;
+    subject?.next(allow);
+    subject?.complete();
+    this.cdr.detectChanges();
+  }
+
+  saveAndLeave(): void {
+    if (this.isSavingBeforeLeave) return;
+    this.isSavingBeforeLeave = true;
+    this.cdr.markForCheck();
+    this.save(
+      false,
+      () => {
+        this.isSavingBeforeLeave = false;
+        this.resolveLeave(true);
+      },
+      () => {
+        this.isSavingBeforeLeave = false;
+        this.cdr.detectChanges();
+      }
+    );
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.isSimulation && this.hasUnsavedChanges) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if (!this.isInitialized) return;
+    if (this.pendingDeleteExpense || this.showDefaultsDialog || this.showPdfDialog || this.pendingLeavePrompt) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+    const key = event.key.toLowerCase();
+    const isZ = event.code === 'KeyZ' || key === 'z';
+    const isY = event.code === 'KeyY' || key === 'y';
+    const isS = event.code === 'KeyS' || key === 's';
+
+    if (isZ && !event.shiftKey) {
+      event.preventDefault();
+      this.undo();
+    } else if (isY || (isZ && event.shiftKey)) {
+      event.preventDefault();
+      this.redo();
+    } else if (isS && !this.isSimulation) {
+      event.preventDefault();
+      this.save();
+    }
+  }
+
+  undo(): void {
+    if (!this.isInitialized) return;
+    const current = this.captureSnapshot();
+    const baseline = this.history.current;
+    let target: CashFlowMonthSnapshot[] | null = null;
+
+    // If a cell has uncommitted typing in progress, revert that edit first.
+    if (baseline && serializeCashFlowSnapshot(current) !== serializeCashFlowSnapshot(baseline)) {
+      target = baseline;
+    } else {
+      target = this.history.undo();
+    }
+    if (!target) return;
+
+    this.focusedField = {};
+    this.applySnapshotsToForm(target);
+    this.syncServiceWithCurrentData();
+    this.refreshDirtyState();
+    this.cdr.detectChanges();
+  }
+
+  redo(): void {
+    if (!this.isInitialized) return;
+    const target = this.history.redo();
+    if (!target) return;
+
+    this.focusedField = {};
+    this.applySnapshotsToForm(target);
+    this.syncServiceWithCurrentData();
+    this.refreshDirtyState();
+    this.cdr.detectChanges();
+  }
+
+  commitHistory(): void {
+    if (!this.isInitialized) return;
+    this.history.push(this.captureSnapshot());
+    this.refreshDirtyState();
+  }
+
+  refreshDirtyState(): void {
+    if (!this.isInitialized || this.isSimulation) {
+      this.hasUnsavedChanges = false;
+      this.cdr.markForCheck();
+      return;
+    }
+    this.hasUnsavedChanges = this.history.isDirty(this.captureSnapshot());
+    this.cdr.markForCheck();
+  }
+
+  private captureSnapshot(): CashFlowMonthSnapshot[] {
+    return this.months.controls.map(ctrl => ({
+      rowColor: ctrl.get('rowColor')?.value ?? null,
+      month: this.toMonthString(ctrl.get('month')?.value),
+      startingBalance: Number(ctrl.get('startingBalance')?.value) || 0,
+      income: Number(ctrl.get('income')?.value) || 0,
+      mortgagePayment: Number(ctrl.get('mortgagePayment')?.value) || 0,
+      loanPayment: Number(ctrl.get('loanPayment')?.value) || 0,
+      manualLoanPayment: Number(ctrl.get('manualLoanPayment')?.value) || 0,
+      installmentsPayment: Number(ctrl.get('installmentsPayment')?.value) || 0,
+      additionalIncomes: (ctrl.get('additionalIncomes')?.value || []).map((a: any) => ({
+        description: String(a.description ?? ''),
+        amount: Number(a.amount) || 0
+      })),
+      regularExpenses: (ctrl.get('regularExpenses')?.value || []).map(normalizeExpenseItem),
+      specialExpenses: (ctrl.get('specialExpenses')?.value || []).map(normalizeExpenseItem),
+      endingBalance: Number(ctrl.get('endingBalance')?.value) || 0
+    }));
+  }
+
+  private applySnapshotsToForm(snapshots: CashFlowMonthSnapshot[]): void {
+    const expandedByMonth = new Map<string, { reg: boolean; spec: boolean; add: boolean }>();
+    this.months.controls.forEach(ctrl => {
+      const key = this.toMonthString(ctrl.get('month')?.value).slice(0, 7);
+      expandedByMonth.set(key, {
+        reg: !!ctrl.get('expanded')?.value,
+        spec: !!ctrl.get('expandedSpecial')?.value,
+        add: !!ctrl.get('expandedAdditionalIncomes')?.value
+      });
+    });
+
+    this.months.clear();
+    snapshots.forEach(m => {
+      const rawDate = new Date(m.month);
+      const monthDate = new Date(rawDate.getUTCFullYear(), rawDate.getUTCMonth(), 1);
+      const monthGroup = this.createMonth(monthDate, m.startingBalance ?? 0);
+      const isGreen = m.rowColor === '#dcfce7';
+      const monthKeyStr = m.month.slice(0, 7);
+      const prevExpanded = expandedByMonth.get(monthKeyStr);
+
+      monthGroup.patchValue({
+        rowColor: m.rowColor ?? null,
+        income: m.income ?? 0,
+        mortgagePayment: m.mortgagePayment ?? 0,
+        loanPayment: m.loanPayment ?? 0,
+        manualLoanPayment: m.manualLoanPayment ?? 0,
+        installmentsPayment: m.installmentsPayment ?? 0,
+        endingBalance: m.endingBalance ?? 0
+      }, { emitEvent: false });
+
+      m.additionalIncomes?.forEach(e =>
+        (monthGroup.get('additionalIncomes') as FormArray).push(
+          this.fb.group({ description: [e.description ?? ''], amount: [e.amount ?? 0] })
+        )
+      );
+      m.regularExpenses?.forEach(e =>
+        (monthGroup.get('regularExpenses') as FormArray).push(this.createExpenseGroup(e))
+      );
+      m.specialExpenses?.forEach(e =>
+        (monthGroup.get('specialExpenses') as FormArray).push(this.createExpenseGroup(e))
+      );
+
+      monthGroup.get('expanded')?.setValue(
+        prevExpanded ? prevExpanded.reg : (!isGreen && (m.regularExpenses?.length || 0) > 0),
+        { emitEvent: false }
+      );
+      monthGroup.get('expandedSpecial')?.setValue(
+        prevExpanded ? prevExpanded.spec : (!isGreen && (m.specialExpenses?.length || 0) > 0),
+        { emitEvent: false }
+      );
+      monthGroup.get('expandedAdditionalIncomes')?.setValue(
+        prevExpanded ? prevExpanded.add : (!isGreen && (m.additionalIncomes?.length || 0) > 0),
+        { emitEvent: false }
+      );
+
+      this.months.push(monthGroup, { emitEvent: false });
+    });
+
+    this.refreshDataSource();
+    this.cashFlowForm.updateValueAndValidity();
+    this.cardsComponent?.refresh();
+  }
+
+  onExpenseCategoryChange(monthIndex: number, expenseIndex: number, type: 'regular' | 'special', category: ExpenseCategory): void {
+    const control = type === 'regular'
+      ? this.getExpenseCategory(monthIndex, expenseIndex)
+      : this.getSpecialExpenseCategory(monthIndex, expenseIndex);
+    control.setValue(category);
+    this.commitHistory();
   }
 
   private scheduleDataLoaderOverlay(): void {
@@ -398,11 +633,13 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   addRegularExpense(monthIndex: number) {
     this.getRegularExpenses(monthIndex).push(this.createExpenseGroup());
     this.calculateEndingBalances();
+    this.commitHistory();
   }
 
   addAdditionalIncome(monthIndex: number) {
     this.getAdditionalIncomes(monthIndex).push(this.fb.group({ description: [''], amount: [0] }));
     this.calculateEndingBalances();
+    this.commitHistory();
   }
 
   removeRegularExpense(monthIndex: number, expenseIndex: number) {
@@ -441,6 +678,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   onColorRowFromCard(): void {
     this.refreshDataSource();
+    this.commitHistory();
   }
 
   // --- Duplicate month ---
@@ -482,6 +720,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     this.months.push(newMonth);
     this.calculateEndingBalances();
     this.refreshDataSource();
+    this.commitHistory();
   }
 
   confirmDeleteExpense(monthIndex: number, expenseIndex: number, type: 'regular' | 'special' | 'additionalIncome') {
@@ -501,6 +740,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     }
     this.calculateEndingBalances();
     this.pendingDeleteExpense = null;
+    this.commitHistory();
   }
 
   cancelDeleteExpense() {
@@ -511,6 +751,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   addSpecialExpense(monthIndex: number) {
     this.getSpecialExpenses(monthIndex).push(this.createExpenseGroup());
     this.calculateEndingBalances();
+    this.commitHistory();
   }
 
   removeSpecialExpense(monthIndex: number, expenseIndex: number) {
@@ -557,6 +798,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     const manualPart = Math.max(0, totalEntered - totals.loans);
     monthCtrl.get('manualLoanPayment')?.setValue(manualPart, { emitEvent: false });
     this.calculateEndingBalances();
+    this.commitHistory();
   }
 
   /**
@@ -597,25 +839,12 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
     // עדכון ה-Service בנתונים העדכניים ביותר עבור הסימולטור של הפריסות
     this.syncServiceWithCurrentData();
+    this.refreshDirtyState();
     this.cdr.detectChanges();
   }
 
   private syncServiceWithCurrentData() {
-    const monthsData = this.months.controls.map(ctrl => ({
-      rowColor: ctrl.get('rowColor')?.value,
-      month: this.toMonthString(ctrl.get('month')?.value),
-      startingBalance: Number(ctrl.get('startingBalance')?.value) || 0,
-      income: Number(ctrl.get('income')?.value) || 0,
-      mortgagePayment: Number(ctrl.get('mortgagePayment')?.value) || 0,
-      loanPayment: Number(ctrl.get('loanPayment')?.value) || 0,
-      manualLoanPayment: Number(ctrl.get('manualLoanPayment')?.value) || 0,
-      installmentsPayment: Number(ctrl.get('installmentsPayment')?.value) || 0,
-      additionalIncomes: ctrl.get('additionalIncomes')?.value || [],
-      regularExpenses: ctrl.get('regularExpenses')?.value || [],
-      specialExpenses: ctrl.get('specialExpenses')?.value || [],
-      endingBalance: Number(ctrl.get('endingBalance')?.value) || 0
-    }));
-    this.cashFlowService.updateMonths(monthsData);
+    this.cashFlowService.updateMonths(this.captureSnapshot());
   }
 
   refreshDataSource() {
@@ -661,6 +890,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
       this.months.push(newMonth);
       this.calculateEndingBalances();
       this.refreshDataSource();
+      this.commitHistory();
 
       // אנימציה לשורה החדשה
       this.animateNewRow();
@@ -691,30 +921,19 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
 
   toMonthString(date: Date): string { return this.calc.toMonthString(date); }
 
-  save(silent: boolean = false) {
+  save(silent: boolean = false, onSuccess?: () => void, onError?: () => void) {
     // הגנה מפני שמירה של מערך ריק במקרה של תקלה בטעינה או מרוץ תהליכים
     if (!this.isInitialized || !this.months || this.months.length === 0) {
+      onError?.();
       return;
     }
 
-    const data = {
-      months: this.months.controls.map(ctrl => ({
-        rowColor: ctrl.get('rowColor')?.value,
-        month: this.toMonthString(ctrl.get('month')?.value),
-        startingBalance: ctrl.get('startingBalance')?.value,
-        income: ctrl.get('income')?.value,
-        mortgagePayment: ctrl.get('mortgagePayment')?.value,
-        loanPayment: ctrl.get('loanPayment')?.value,
-        manualLoanPayment: ctrl.get('manualLoanPayment')?.value,
-        installmentsPayment: ctrl.get('installmentsPayment')?.value,
-        additionalIncomes: ctrl.get('additionalIncomes')?.value,
-        regularExpenses: ctrl.get('regularExpenses')?.value,
-        specialExpenses: ctrl.get('specialExpenses')?.value,
-        endingBalance: ctrl.get('endingBalance')?.value
-      }))
-    };
+    const snapshot = this.captureSnapshot();
+    const data = { months: snapshot };
     this.cashFlowService.save(data).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.history.markSaved(snapshot);
+        this.refreshDirtyState();
         this.lastSavedAt = new Date().toLocaleString('he-IL', {
           day: '2-digit',
           month: '2-digit',
@@ -728,6 +947,10 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
             this.snackBar.open(msg, '', { duration: 3000, panelClass: 'snack-success' })
           );
         }
+        onSuccess?.();
+      },
+      error: () => {
+        onError?.();
       }
     });
   }
@@ -745,6 +968,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     }
 
     this.refreshDataSource();
+    this.commitHistory();
     this.cdr.detectChanges();
   }
 
@@ -798,7 +1022,11 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     }, 0);
   }
 
-  blurField(key: string) { this.focusedField[key] = false; this.cdr.markForCheck(); }
+  blurField(key: string) {
+    this.focusedField[key] = false;
+    this.commitHistory();
+    this.cdr.markForCheck();
+  }
 
   /**
    * גולל את הטבלה לשורת החודש הנוכחי.
@@ -903,6 +1131,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     this.dataSource.data = [...this.months.controls];
     this.isInitialized = true;
     this.isLoading = false;
+    this.history.reset(this.captureSnapshot());
+    this.refreshDirtyState();
     this.cdr.detectChanges();
   }
 
@@ -917,6 +1147,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   lastPdfOptions: ReportOptions | null = null;
   /** The range for the print that is about to start; Ctrl+P without the dialog prints everything. */
   private pendingPdfOptions: ReportOptions | null = null;
+  private isPrintPrepared = false;
   private restoreThemeAfterPrint: (() => void) | null = null;
   private titleBeforePrint: string | null = null;
 
@@ -936,16 +1167,15 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     this.lastPdfOptions = options;
     this.pendingPdfOptions = options;
     this.showPdfDialog = false;
-    this.cdr.detectChanges();
-    // Let the dialog leave the DOM before the browser's print dialog freezes the page.
-    setTimeout(() => window.print(), 50);
+    // Render the print report BEFORE window.print() so Chromium's print preview
+    // snapshots the populated rows, charts and light-mode tokens instead of an empty report.
+    this.preparePrintReport(options);
+    // Let the dialog leave the DOM and the report paint before window.print() freezes the page.
+    setTimeout(() => window.print(), 80);
   }
 
-  /** Runs for the PDF button and for Ctrl+P alike: rebuilds the report from the table as shown. */
-  @HostListener('window:beforeprint')
-  onBeforePrint() {
+  private preparePrintReport(options: ReportOptions | null) {
     const all = this.cashFlowForm ? buildExportMonthRows(this.months.getRawValue()) : [];
-    const options = this.pendingPdfOptions;
     this.printRows = filterRowsByRange(all, options);
     this.printIncludeCharts = options?.includeCharts ?? true;
     this.printIncludeDetails = options?.includeDetails ?? true;
@@ -954,7 +1184,16 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     // "שמור כ-PDF" מציע את כותרת הדף כשם הקובץ
     this.titleBeforePrint ??= document.title;
     document.title = reportFileName(this.printRows);
+    this.isPrintPrepared = true;
     this.cdr.detectChanges();
+  }
+
+  /** Runs for the PDF button and for Ctrl+P alike: rebuilds the report from the table as shown. */
+  @HostListener('window:beforeprint')
+  onBeforePrint() {
+    if (!this.isPrintPrepared) {
+      this.preparePrintReport(this.pendingPdfOptions);
+    }
   }
 
   @HostListener('window:afterprint')
@@ -962,6 +1201,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     if (this.titleBeforePrint !== null) document.title = this.titleBeforePrint;
     this.titleBeforePrint = null;
     this.pendingPdfOptions = null;
+    this.isPrintPrepared = false;
     this.restoreThemeAfterPrint?.();
     this.restoreThemeAfterPrint = null;
   }

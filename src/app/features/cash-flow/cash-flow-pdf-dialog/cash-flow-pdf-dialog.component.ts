@@ -61,7 +61,8 @@ export class CashFlowPdfDialogComponent implements OnInit {
     const keys = this.months().map(m => m.key);
     const prev = this.initial();
     const valid = prev && keys.includes(prev.from) && keys.includes(prev.to);
-    const start = valid ? prev : { ...presetRange('all', keys)!, includeCharts: true, includeDetails: true };
+    const defaultRange = presetRange('all', keys) ?? { from: '', to: '' };
+    const start = valid ? prev : { ...defaultRange, includeCharts: true, includeDetails: true };
     this.form.setValue({
       from: start.from, to: start.to, includeCharts: start.includeCharts, includeDetails: start.includeDetails,
     });
