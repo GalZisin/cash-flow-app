@@ -83,6 +83,16 @@
     "TOGGLE_SIMULATION": "🔍 View Simulation Flow"
   },
   "CASH_FLOW": {
+    "CARDS_VIEW": "Cards View",
+    "TABLE_VIEW": "Table View",
+    "PREV_MONTH": "Previous Month",
+    "NEXT_MONTH": "Next Month",
+    "SWIPE_HINT": "Swipe left or right to change months",
+    "MONTH_COUNTER": "Month {{current}} of {{total}}",
+    "SELECT_MONTH": "Select Month",
+    "CURRENT_MONTH_BADGE": "Current",
+    "FIXED_OBLIGATIONS": "Fixed Obligations",
+    "NET_SAVINGS": "Net Savings",
     "GO_TO_CURRENT_MONTH": "Current Month",
     "ADD_MONTH": "Add Month",
     "SAVE": "Save",

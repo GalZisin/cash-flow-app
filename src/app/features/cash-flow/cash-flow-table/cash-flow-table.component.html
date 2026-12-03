@@ -24,6 +24,12 @@
       <mat-icon>today</mat-icon>
       {{ 'CASH_FLOW.GO_TO_CURRENT_MONTH' | translate }}
     </button>
+    <button mat-stroked-button (click)="toggleViewMode()" class="no-print view-mode-btn"
+      [title]="(viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate"
+      [attr.aria-label]="(viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate">
+      <mat-icon>{{ viewMode() === 'cards' ? 'table_chart' : 'view_agenda' }}</mat-icon>
+      <span>{{ (viewMode() === 'cards' ? 'CASH_FLOW.TABLE_VIEW' : 'CASH_FLOW.CARDS_VIEW') | translate }}</span>
+    </button>
     <span class="spacer"></span>
     <button mat-raised-button color="warn" (click)="save()" [title]="'CASH_FLOW.SAVE' | translate" [attr.aria-label]="'CASH_FLOW.SAVE' | translate" *ngIf="!isSimulation">
       {{ 'CASH_FLOW.SAVE' | translate }}
@@ -43,6 +49,17 @@
     <span>מצב סימולציה - ניתן לערוך ולראות את ההשפעה לפני החלה על התזרים המקורי</span>
   </div>
 
+  @if (viewMode() === 'cards') {
+    <app-cash-flow-cards
+      [months]="months"
+      [focusedField]="focusedField"
+      (calculate)="calculateEndingBalances()"
+      (duplicate)="duplicateMonth($event)"
+      (addExpense)="onAddExpenseFromCard($event)"
+      (deleteExpense)="onDeleteExpenseFromCard($event)"
+      (loanChange)="onLoanPaymentChange($event)"
+      (colorRow)="onColorRowFromCard()" />
+  } @else {
   <div class="table-container" #tableContainer>
     <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
 
@@ -345,6 +362,7 @@
           [attr.data-row-color]="rowColorKey(row.get('rowColor')?.value)"></tr>
         </table>
     </div>
+  }
 
     <mat-menu #colorMenu="matMenu" class="color-menu">
       @for (c of ROW_COLORS; track c) {

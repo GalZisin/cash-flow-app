@@ -1,203 +1,371 @@
-<div class="mobile-cards-container no-print" dir="rtl">
-  @for (monthCtrl of months.controls; track $index; let i = $index) {
-    <div class="month-card mat-elevation-z2" [style.background]="monthCtrl.get('rowColor')?.value">
-      <div class="card-header">
-        <span class="month-name">{{ monthCtrl.get('month')?.value | date:'MMMM yyyy':'':'he' }}</span>
-        <button mat-icon-button (click)="colorRow.emit({monthCtrl, index: i})">
-          <mat-icon>palette</mat-icon>
+<div class="mobile-cards-wrapper no-print" dir="rtl">
+  @if (months && months.length > 0 && currentMonthCtrl) {
+    <!-- Navigation Bar -->
+    <div class="cards-nav-bar">
+      <div class="nav-controls">
+        <button mat-icon-button (click)="prevMonth()" [disabled]="currentIndex() === 0"
+          [title]="'CASH_FLOW.PREV_MONTH' | translate"
+          [attr.aria-label]="'CASH_FLOW.PREV_MONTH' | translate"
+          class="nav-btn nav-btn-prev">
+          <mat-icon>arrow_forward_ios</mat-icon>
+        </button>
+
+        <div class="month-selector-container">
+          <mat-select [value]="currentIndex()" (selectionChange)="goToMonth($event.value)" class="month-select"
+            [attr.aria-label]="'CASH_FLOW.SELECT_MONTH' | translate">
+            @for (m of months.controls; track $index; let idx = $index) {
+              <mat-option [value]="idx">
+                {{ m.get('month')?.value | date:'MMMM yyyy':'':'he' }}
+                @if (isCurrentMonth(idx)) {
+                  ({{ 'CASH_FLOW.CURRENT_MONTH_BADGE' | translate }})
+                }
+              </mat-option>
+            }
+          </mat-select>
+        </div>
+
+        <button mat-icon-button (click)="nextMonth()" [disabled]="currentIndex() >= months.length - 1"
+          [title]="'CASH_FLOW.NEXT_MONTH' | translate"
+          [attr.aria-label]="'CASH_FLOW.NEXT_MONTH' | translate"
+          class="nav-btn nav-btn-next">
+          <mat-icon>arrow_back_ios</mat-icon>
         </button>
       </div>
 
-      <div class="card-grid">
-        <div class="data-item">
-          <label [for]="'startingBalance_' + i">{{ 'CASH_FLOW.STARTING_BALANCE' | translate }}</label>
-          <!-- Input for starting balance -->
-          <div class="val">
-            <span *ngIf="i > 0">{{ monthCtrl.get('startingBalance')?.value | number:'1.0-0' }} ₪</span>
-            <ng-container *ngIf="i === 0">
-              <span *ngIf="!focusedField['startingBalance_' + i]" class="amount-display" (click)="focusField('startingBalance_' + i)">
-                {{ monthCtrl.get('startingBalance')?.value | number:'1.0-0' }} ₪
-              </span>
-              <input *ngIf="focusedField['startingBalance_' + i]" matInput type="number" [id]="'startingBalance_' + i"
-                [formControl]="$any(monthCtrl.get('startingBalance'))" (input)="calculate.emit()" 
-                [placeholder]="'CASH_FLOW.STARTING_BALANCE' | translate"
-                [title]="'CASH_FLOW.STARTING_BALANCE' | translate"
-                [attr.aria-label]="'CASH_FLOW.STARTING_BALANCE' | translate" (blur)="blurField('startingBalance_' + i)"
-                [attr.data-focus-key]="'startingBalance_' + i" />
-            </ng-container>
-          </div>
-        </div>
+      <div class="nav-meta">
+        <span class="month-counter-badge">
+          {{ 'CASH_FLOW.MONTH_COUNTER' | translate:{ current: currentIndex() + 1, total: months.length } }}
+        </span>
 
-        <div class="data-item">
-          <label [for]="'endingBalance_' + i" class="visually-hidden">{{ 'CASH_FLOW.ENDING_BALANCE' | translate }}</label>
-          <div class="val fw-bold" [class.negative]="(monthCtrl.get('endingBalance')?.value ?? 0) < 0">{{ monthCtrl.get('endingBalance')?.value | number:'1.0-0' }} ₪</div>
-        </div>
+        @if (!isCurrentMonth(currentIndex())) {
+          <button mat-stroked-button (click)="goToCurrentMonth()" class="current-month-btn">
+            <mat-icon>today</mat-icon>
+            {{ 'CASH_FLOW.GO_TO_CURRENT_MONTH' | translate }}
+          </button>
+        }
 
-        <div class="data-item">
-          <label [for]="'income_' + i">{{ 'CASH_FLOW.INCOME' | translate }}</label>
-          <!-- Input for income -->
-          <div class="val">
-            <span *ngIf="!focusedField['income_' + i]" class="amount-display" (click)="focusField('income_' + i)">
-              {{ monthCtrl.get('income')?.value | number:'1.0-0' }} ₪
-            </span>
-            <input *ngIf="focusedField['income_' + i]" matInput type="number" [id]="'income_' + i"
-              [formControl]="$any(monthCtrl.get('income'))" (input)="calculate.emit()" 
-              [placeholder]="'CASH_FLOW.INCOME' | translate"
-              [title]="'CASH_FLOW.INCOME' | translate"
-              [attr.aria-label]="'CASH_FLOW.INCOME' | translate" (blur)="blurField('income_' + i)"
-              [attr.data-focus-key]="'income_' + i" />
-          </div>
-        </div>
-
-        <div class="data-item">
-          <label [for]="'mortgagePayment_' + i">{{ 'CASH_FLOW.MORTGAGE' | translate }}</label>
-          <div class="val">
-            {{ monthCtrl.get('mortgagePayment')?.value | number:'1.0-0' }} ₪
-          </div>
-        </div>
-
-        <div class="data-item">
-          <label [for]="'loan_' + i">{{ 'CASH_FLOW.LOAN' | translate }}</label>
-          <!-- Input for loan -->
-          <div class="val">
-            <span *ngIf="!focusedField['loan_' + i]" class="amount-display" (click)="focusField('loan_' + i)" [matTooltip]="getInstallmentTooltip(i, 'loans')">
-              {{ monthCtrl.get('loanPayment')?.value | number:'1.0-0' }} ₪
-            </span>
-            <input *ngIf="focusedField['loan_' + i]" matInput type="number" [id]="'loan_' + i" [formControl]="$any(monthCtrl.get('loanPayment'))" 
-              [placeholder]="'CASH_FLOW.LOAN' | translate"
-              [title]="'CASH_FLOW.LOAN' | translate"
-              [attr.aria-label]="'CASH_FLOW.LOAN' | translate"
-              (blur)="loanChange.emit(i); blurField('loan_' + i)" [attr.data-focus-key]="'loan_' + i" />
-          </div>
-        </div>
-
-        <div class="data-item">
-          <label [for]="'installmentsPayment_' + i" class="visually-hidden">{{ 'CASH_FLOW.INSTALLMENTS_PAYMENT' | translate }}</label>
-          <!-- Read-only span for installments, no direct input -->
-          <div class="val">
-            <span [matTooltip]="getInstallmentTooltip(i, 'installments')">{{ monthCtrl.get('installmentsPayment')?.value | number:'1.0-0' }} ₪</span>
-          </div>
-        </div>
+        <button mat-icon-button [matMenuTriggerFor]="cardColorMenu" [title]="'CASH_FLOW.ROW_ACTIONS' | translate"
+          [attr.aria-label]="'CASH_FLOW.ROW_ACTIONS' | translate" class="palette-btn">
+          <mat-icon>palette</mat-icon>
+        </button>
       </div>
+    </div>
 
-      <div class="card-expansions">
-        <!-- Incomes -->
-        <div class="expansion-item">
-          <div class="expansion-trigger" (click)="monthCtrl.get('expandedAdditionalIncomes')?.setValue(!monthCtrl.get('expandedAdditionalIncomes')?.value)">
-            <span class="label">{{ 'CASH_FLOW.ADDITIONAL_INCOMES' | translate }}</span>
-            <span class="badge bg-success" *ngIf="getAdditionalIncomes(i).length > 0">{{ getSum(getAdditionalIncomes(i)) | number:'1.0-0' }} ₪</span>
-            <mat-icon>{{ monthCtrl.get('expandedAdditionalIncomes')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
+    <!-- Active Month Card with Swipe Gestures -->
+    <div class="card-gesture-zone"
+      (touchstart)="onTouchStart($event)"
+      (touchmove)="onTouchMove($event)"
+      (touchend)="onTouchEnd()">
+
+      <div class="active-month-card mat-elevation-z3"
+        [class.slide-left]="slideAnimation() === 'slide-left'"
+        [class.slide-right]="slideAnimation() === 'slide-right'"
+        [style.background]="currentMonthCtrl.get('rowColor')?.value || ''">
+
+        <!-- Card Header -->
+        <div class="card-header">
+          <div class="header-title-wrap">
+            <h2 class="card-title">{{ currentMonthCtrl.get('month')?.value | date:'MMMM yyyy':'':'he' }}</h2>
+            @if (isCurrentMonth(currentIndex())) {
+              <span class="badge-current">{{ 'CASH_FLOW.CURRENT_MONTH_BADGE' | translate }}</span>
+            }
           </div>
-          <div *ngIf="monthCtrl.get('expandedAdditionalIncomes')?.value" class="expansion-content">
-            @for (expCtrl of getAdditionalIncomes(i).controls; track $index; let j = $index) {
-              <div class="expense-row">
-                <label [for]="'addIncDesc_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.DESCRIPTION' | translate }}</label>
-                <input [id]="'addIncDesc_' + i + '_' + j"
-                       [formControl]="$any(expCtrl.get('description'))"
-                       [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
-                       [title]="'CASH_FLOW.DESCRIPTION' | translate"
-                       [attr.aria-label]="'CASH_FLOW.DESCRIPTION' | translate" />
-                <label [for]="'addIncAmt_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.AMOUNT' | translate }}</label>
-                <input type="number" [id]="'addIncAmt_' + i + '_' + j"
-                       [formControl]="$any(expCtrl.get('amount'))"
-                       [placeholder]="'CASH_FLOW.AMOUNT' | translate"
-                       [title]="'CASH_FLOW.AMOUNT' | translate"
-                       [attr.aria-label]="'CASH_FLOW.AMOUNT' | translate"
-                       (input)="calculate.emit()" />
-                <button mat-icon-button color="warn" (click)="deleteExpense.emit({monthIndex: i, expenseIndex: j, type: 'additionalIncome'})">
-                  <span class="cf-icon-trash" aria-hidden="true"></span>
+
+          <div class="net-savings-pill" [class.negative]="getSavings(currentIndex()) < 0">
+            <span class="pill-label">{{ 'CASH_FLOW.NET_SAVINGS' | translate }}:</span>
+            <span class="pill-val">
+              {{ (getSavings(currentIndex()) >= 0 ? '+' : '') }}{{ getSavings(currentIndex()) | number:'1.0-0' }} ₪
+            </span>
+          </div>
+        </div>
+
+        <!-- KPI Grid Summary -->
+        <div class="kpi-grid">
+          <!-- Starting Balance -->
+          <div class="kpi-card">
+            <span class="kpi-label">{{ 'CASH_FLOW.STARTING_BALANCE' | translate }}</span>
+            <div class="kpi-val">
+              @if (currentIndex() > 0) {
+                <span>{{ currentMonthCtrl.get('startingBalance')?.value | number:'1.0-0' }} ₪</span>
+              } @else {
+                @if (!focusedField['startingBalance_0']) {
+                  <span class="amount-display" (click)="focusField('startingBalance_0')">
+                    {{ currentMonthCtrl.get('startingBalance')?.value | number:'1.0-0' }} ₪
+                  </span>
+                } @else {
+                  <input matInput type="number" id="startingBalance_0"
+                    [formControl]="$any(currentMonthCtrl.get('startingBalance'))"
+                    (input)="calculate.emit()"
+                    (blur)="blurField('startingBalance_0')"
+                    data-focus-key="startingBalance_0"
+                    class="kpi-input" />
+                }
+              }
+            </div>
+          </div>
+
+          <!-- Total Income -->
+          <div class="kpi-card">
+            <span class="kpi-label">{{ 'CASH_FLOW.INCOME' | translate }}</span>
+            <div class="kpi-val">
+              @if (!focusedField['income_' + currentIndex()]) {
+                <span class="amount-display" (click)="focusField('income_' + currentIndex())">
+                  {{ currentMonthCtrl.get('income')?.value | number:'1.0-0' }} ₪
+                </span>
+              } @else {
+                <input matInput type="number" [id]="'income_' + currentIndex()"
+                  [formControl]="$any(currentMonthCtrl.get('income'))"
+                  (input)="calculate.emit()"
+                  (blur)="blurField('income_' + currentIndex())"
+                  [attr.data-focus-key]="'income_' + currentIndex()"
+                  class="kpi-input" />
+              }
+              @if (getSum(getAdditionalIncomes(currentIndex())) > 0) {
+                <small class="kpi-sub">+{{ getSum(getAdditionalIncomes(currentIndex())) | number:'1.0-0' }} נוספות</small>
+              }
+            </div>
+          </div>
+
+          <!-- Total Expenses -->
+          <div class="kpi-card">
+            <span class="kpi-label">{{ 'CASH_FLOW.EXPENSES' | translate }}</span>
+            <div class="kpi-val">
+              <span>{{ getTotalExpenses(currentIndex()) | number:'1.0-0' }} ₪</span>
+            </div>
+          </div>
+
+          <!-- Ending Balance -->
+          <div class="kpi-card highlight" [class.negative]="(currentMonthCtrl.get('endingBalance')?.value ?? 0) < 0">
+            <span class="kpi-label">{{ 'CASH_FLOW.ENDING_BALANCE' | translate }}</span>
+            <div class="kpi-val">
+              <span>{{ currentMonthCtrl.get('endingBalance')?.value | number:'1.0-0' }} ₪</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Income vs Expenses Progress Bar -->
+        <div class="visual-summary-container">
+          <div class="mini-bar income-bar" [style.width.%]="getBarWidth(getTotalIncome(currentIndex()), currentIndex())"></div>
+          <div class="mini-bar expense-bar"
+            [class.over]="getTotalExpenses(currentIndex()) > getTotalIncome(currentIndex())"
+            [style.width.%]="getBarWidth(getTotalExpenses(currentIndex()), currentIndex())">
+          </div>
+        </div>
+
+        <!-- Accordions / Collapsible Sections -->
+        <div class="card-sections">
+          <!-- Fixed Obligations -->
+          <div class="section-card">
+            <div class="section-header">
+              <mat-icon class="section-icon">account_balance</mat-icon>
+              <span class="section-title">{{ 'CASH_FLOW.FIXED_OBLIGATIONS' | translate }}</span>
+            </div>
+
+            <div class="fixed-items-grid">
+              <!-- Mortgage -->
+              <div class="fixed-row">
+                <span class="fixed-label">{{ 'CASH_FLOW.MORTGAGE' | translate }}</span>
+                <span class="fixed-amount">{{ currentMonthCtrl.get('mortgagePayment')?.value | number:'1.0-0' }} ₪</span>
+              </div>
+
+              <!-- Loan -->
+              <div class="fixed-row">
+                <span class="fixed-label">{{ 'CASH_FLOW.LOAN' | translate }}</span>
+                <div class="fixed-val">
+                  @if (!focusedField['loan_' + currentIndex()]) {
+                    <span class="amount-display" (click)="focusField('loan_' + currentIndex())"
+                      [matTooltip]="getInstallmentTooltip(currentIndex(), 'loans')">
+                      {{ currentMonthCtrl.get('loanPayment')?.value | number:'1.0-0' }} ₪
+                    </span>
+                  } @else {
+                    <input matInput type="number" [id]="'loan_' + currentIndex()"
+                      [formControl]="$any(currentMonthCtrl.get('loanPayment'))"
+                      (blur)="loanChange.emit(currentIndex()); blurField('loan_' + currentIndex())"
+                      [attr.data-focus-key]="'loan_' + currentIndex()"
+                      class="fixed-input" />
+                  }
+                </div>
+              </div>
+
+              <!-- Installments -->
+              <div class="fixed-row">
+                <span class="fixed-label">{{ 'CASH_FLOW.INSTALLMENTS_PAYMENT' | translate }}</span>
+                <span class="fixed-amount" [matTooltip]="getInstallmentTooltip(currentIndex(), 'installments')">
+                  {{ currentMonthCtrl.get('installmentsPayment')?.value | number:'1.0-0' }} ₪
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Additional Incomes Section -->
+          <div class="expansion-item">
+            <div class="expansion-trigger"
+              (click)="currentMonthCtrl.get('expandedAdditionalIncomes')?.setValue(!currentMonthCtrl.get('expandedAdditionalIncomes')?.value)">
+              <div class="trigger-left">
+                <mat-icon class="section-icon text-success">add_circle</mat-icon>
+                <span class="label">{{ 'CASH_FLOW.ADDITIONAL_INCOMES' | translate }}</span>
+              </div>
+              <div class="trigger-right">
+                @if (getAdditionalIncomes(currentIndex()).length > 0) {
+                  <span class="badge bg-success">{{ getSum(getAdditionalIncomes(currentIndex())) | number:'1.0-0' }} ₪</span>
+                }
+                <mat-icon>{{ currentMonthCtrl.get('expandedAdditionalIncomes')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </div>
+            </div>
+
+            @if (currentMonthCtrl.get('expandedAdditionalIncomes')?.value) {
+              <div class="expansion-content">
+                @for (expCtrl of getAdditionalIncomes(currentIndex()).controls; track $index; let j = $index) {
+                  <div class="expense-row">
+                    <input [id]="'addIncDesc_' + currentIndex() + '_' + j"
+                      [formControl]="$any(expCtrl.get('description'))"
+                      [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                      class="row-desc-input" />
+                    <input type="number" [id]="'addIncAmt_' + currentIndex() + '_' + j"
+                      [formControl]="$any(expCtrl.get('amount'))"
+                      [placeholder]="'CASH_FLOW.AMOUNT' | translate"
+                      (input)="calculate.emit()"
+                      class="row-amt-input" />
+                    <button mat-icon-button color="warn"
+                      (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'additionalIncome' })"
+                      class="row-delete-btn">
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </div>
+                }
+                <button mat-stroked-button (click)="addExpense.emit({ monthIndex: currentIndex(), type: 'additionalIncome' })" class="add-sub-btn">
+                  <mat-icon>add</mat-icon> {{ 'CASH_FLOW.ADD_INCOME' | translate }}
                 </button>
               </div>
             }
-            <button mat-button (click)="addExpense.emit({monthIndex: i, type: 'additionalIncome'})">+ {{ 'CASH_FLOW.ADD_INCOME' | translate }}</button>
           </div>
-        </div>
 
-        <!-- Regular Expenses -->
-        <div class="expansion-item">
-          <div class="expansion-trigger" (click)="monthCtrl.get('expanded')?.setValue(!monthCtrl.get('expanded')?.value)">
-            <span class="label">{{ 'CASH_FLOW.REGULAR_EXPENSES' | translate }}</span>
-            <span class="badge bg-primary" *ngIf="getRegularExpenses(i).length > 0">{{ getSum(getRegularExpenses(i)) | number:'1.0-0' }} ₪</span>
-            <mat-icon>{{ monthCtrl.get('expanded')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
-          </div>
-          <div *ngIf="monthCtrl.get('expanded')?.value" class="expansion-content">
-            @for (expCtrl of getRegularExpenses(i).controls; track $index; let j = $index) {
-              <div class="expense-item-block">
-                <div class="expense-row">
-                  <label [for]="'regExpDesc_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.DESCRIPTION' | translate }}</label>
-                  <input [id]="'regExpDesc_' + i + '_' + j"
-                         [formControl]="$any(expCtrl.get('description'))"
-                         [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
-                         [title]="'CASH_FLOW.DESCRIPTION' | translate"
-                         [attr.aria-label]="'CASH_FLOW.DESCRIPTION' | translate" />
-                  <label [for]="'regExpAmt_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.AMOUNT' | translate }}</label>
-                  <input type="number" [id]="'regExpAmt_' + i + '_' + j"
-                         [attr.aria-label]="'CASH_FLOW.AMOUNT' | translate"
-                         [formControl]="$any(expCtrl.get('amount'))"
-                         [placeholder]="'CASH_FLOW.AMOUNT' | translate"
-                         [title]="'CASH_FLOW.AMOUNT' | translate"
-                         (input)="calculate.emit()" />
-                  <button mat-icon-button color="warn" (click)="deleteExpense.emit({monthIndex: i, expenseIndex: j, type: 'regular'})">
-                    <span class="cf-icon-trash" aria-hidden="true"></span>
-                  </button>
-                </div>
-                <app-expense-category-selector
-                  [selectedCategory]="$any(expCtrl.get('category')!.value)"
-                  (selectedCategoryChange)="expCtrl.get('category')!.setValue($event)" />
+          <!-- Regular Expenses Section -->
+          <div class="expansion-item">
+            <div class="expansion-trigger"
+              (click)="currentMonthCtrl.get('expanded')?.setValue(!currentMonthCtrl.get('expanded')?.value)">
+              <div class="trigger-left">
+                <mat-icon class="section-icon text-primary">shopping_bag</mat-icon>
+                <span class="label">{{ 'CASH_FLOW.REGULAR_EXPENSES' | translate }}</span>
+              </div>
+              <div class="trigger-right">
+                @if (getRegularExpenses(currentIndex()).length > 0) {
+                  <span class="badge bg-primary">{{ getSum(getRegularExpenses(currentIndex())) | number:'1.0-0' }} ₪</span>
+                }
+                <mat-icon>{{ currentMonthCtrl.get('expanded')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </div>
+            </div>
+
+            @if (currentMonthCtrl.get('expanded')?.value) {
+              <div class="expansion-content">
+                @for (expCtrl of getRegularExpenses(currentIndex()).controls; track $index; let j = $index) {
+                  <div class="expense-item-block">
+                    <div class="expense-row">
+                      <input [id]="'regExpDesc_' + currentIndex() + '_' + j"
+                        [formControl]="$any(expCtrl.get('description'))"
+                        [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                        class="row-desc-input" />
+                      <input type="number" [id]="'regExpAmt_' + currentIndex() + '_' + j"
+                        [formControl]="$any(expCtrl.get('amount'))"
+                        [placeholder]="'CASH_FLOW.AMOUNT' | translate"
+                        (input)="calculate.emit()"
+                        class="row-amt-input" />
+                      <button mat-icon-button color="warn"
+                        (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'regular' })"
+                        class="row-delete-btn">
+                        <mat-icon>delete_outline</mat-icon>
+                      </button>
+                    </div>
+                    <app-expense-category-selector
+                      [selectedCategory]="$any(expCtrl.get('category')?.value)"
+                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event)" />
+                  </div>
+                }
+                <button mat-stroked-button (click)="addExpense.emit({ monthIndex: currentIndex(), type: 'regular' })" class="add-sub-btn">
+                  <mat-icon>add</mat-icon> {{ 'CASH_FLOW.ADD_EXPENSE' | translate }}
+                </button>
               </div>
             }
-            <button mat-button (click)="addExpense.emit({monthIndex: i, type: 'regular'})">+ {{ 'CASH_FLOW.ADD_EXPENSE' | translate }}</button>
           </div>
-        </div>
 
-        <div class="expansion-item">
-          <div class="expansion-trigger" (click)="monthCtrl.get('expandedSpecial')?.setValue(!monthCtrl.get('expandedSpecial')?.value)">
-            <span class="label">{{ 'CASH_FLOW.SPECIAL_EXPENSES' | translate }}</span>
-            <span class="badge bg-warning" *ngIf="getSpecialExpenses(i).length > 0">{{ getSum(getSpecialExpenses(i)) | number:'1.0-0' }} ₪</span>
-            <mat-icon>{{ monthCtrl.get('expandedSpecial')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
-          </div>
-          <div *ngIf="monthCtrl.get('expandedSpecial')?.value" class="expansion-content">
-            @for (expCtrl of getSpecialExpenses(i).controls; track $index; let j = $index) {
-              <div class="expense-item-block">
-                <div class="expense-row">
-                  <label [for]="'specExpDesc_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.DESCRIPTION' | translate }}</label>
-                  <input [id]="'specExpDesc_' + i + '_' + j"
-                         [formControl]="$any(expCtrl.get('description'))"
-                         [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
-                         [title]="'CASH_FLOW.DESCRIPTION' | translate"
-                         [attr.aria-label]="'CASH_FLOW.DESCRIPTION' | translate" />
-                  <label [for]="'specExpAmt_' + i + '_' + j" class="visually-hidden">{{ 'CASH_FLOW.AMOUNT' | translate }}</label>
-                  <input type="number" [id]="'specExpAmt_' + i + '_' + j"
-                         [formControl]="$any(expCtrl.get('amount'))"
-                         [placeholder]="'CASH_FLOW.AMOUNT' | translate"
-                         [title]="'CASH_FLOW.AMOUNT' | translate"
-                         [attr.aria-label]="'CASH_FLOW.AMOUNT' | translate"
-                         (input)="calculate.emit()" />
-                  <button mat-icon-button color="warn" (click)="deleteExpense.emit({monthIndex: i, expenseIndex: j, type: 'special'})">
-                    <span class="cf-icon-trash" aria-hidden="true"></span>
-                  </button>
-                </div>
-                <app-expense-category-selector
-                  [selectedCategory]="$any(expCtrl.get('category')!.value)"
-                  (selectedCategoryChange)="expCtrl.get('category')!.setValue($event)" />
+          <!-- Special Expenses Section -->
+          <div class="expansion-item">
+            <div class="expansion-trigger"
+              (click)="currentMonthCtrl.get('expandedSpecial')?.setValue(!currentMonthCtrl.get('expandedSpecial')?.value)">
+              <div class="trigger-left">
+                <mat-icon class="section-icon text-warning">star</mat-icon>
+                <span class="label">{{ 'CASH_FLOW.SPECIAL_EXPENSES' | translate }}</span>
+              </div>
+              <div class="trigger-right">
+                @if (getSpecialExpenses(currentIndex()).length > 0) {
+                  <span class="badge bg-warning">{{ getSum(getSpecialExpenses(currentIndex())) | number:'1.0-0' }} ₪</span>
+                }
+                <mat-icon>{{ currentMonthCtrl.get('expandedSpecial')?.value ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </div>
+            </div>
+
+            @if (currentMonthCtrl.get('expandedSpecial')?.value) {
+              <div class="expansion-content">
+                @for (expCtrl of getSpecialExpenses(currentIndex()).controls; track $index; let j = $index) {
+                  <div class="expense-item-block">
+                    <div class="expense-row">
+                      <input [id]="'specExpDesc_' + currentIndex() + '_' + j"
+                        [formControl]="$any(expCtrl.get('description'))"
+                        [placeholder]="'CASH_FLOW.DESCRIPTION' | translate"
+                        class="row-desc-input" />
+                      <input type="number" [id]="'specExpAmt_' + currentIndex() + '_' + j"
+                        [formControl]="$any(expCtrl.get('amount'))"
+                        [placeholder]="'CASH_FLOW.AMOUNT' | translate"
+                        (input)="calculate.emit()"
+                        class="row-amt-input" />
+                      <button mat-icon-button color="warn"
+                        (click)="deleteExpense.emit({ monthIndex: currentIndex(), expenseIndex: j, type: 'special' })"
+                        class="row-delete-btn">
+                        <mat-icon>delete_outline</mat-icon>
+                      </button>
+                    </div>
+                    <app-expense-category-selector
+                      [selectedCategory]="$any(expCtrl.get('category')?.value)"
+                      (selectedCategoryChange)="expCtrl.get('category')?.setValue($event)" />
+                  </div>
+                }
+                <button mat-stroked-button (click)="addExpense.emit({ monthIndex: currentIndex(), type: 'special' })" class="add-sub-btn">
+                  <mat-icon>add</mat-icon> {{ 'CASH_FLOW.ADD_EXPENSE' | translate }}
+                </button>
               </div>
             }
-            <button mat-button (click)="addExpense.emit({monthIndex: i, type: 'special'})">+ {{ 'CASH_FLOW.ADD_EXPENSE' | translate }}</button>
           </div>
         </div>
-      </div>
 
-      <div class="card-footer mt-3">
-        <div class="visual-summary-container mb-2">
-          <div class="mini-bar income-bar" [style.width.%]="getBarWidth(getTotalIncome(i), i)"></div>
-          <div class="mini-bar expense-bar" [class.over]="getTotalExpenses(i) > getTotalIncome(i)" [style.width.%]="getBarWidth(getTotalExpenses(i), i)"></div>
-        </div>
-        <div class="d-flex justify-content-end">
-          <button mat-stroked-button (click)="duplicate.emit(i)">
+        <!-- Card Footer -->
+        <div class="card-footer">
+          <button mat-stroked-button (click)="duplicate.emit(currentIndex())" class="duplicate-btn">
             <mat-icon>content_copy</mat-icon> {{ 'CASH_FLOW.DUPLICATE_MONTH' | translate }}
           </button>
         </div>
       </div>
     </div>
+
+    <!-- Swipe Helper Hint -->
+    <div class="swipe-hint">
+      <mat-icon class="swipe-icon">swipe</mat-icon>
+      <span>{{ 'CASH_FLOW.SWIPE_HINT' | translate }}</span>
+    </div>
+
+    <!-- Color Selection Menu -->
+    <mat-menu #cardColorMenu="matMenu">
+      @for (c of ROW_COLORS; track c.value) {
+        <button mat-menu-item (click)="setRowColor(currentMonthCtrl, c.value)">
+          <span class="color-swatch-circle" [style.background-color]="c.value"></span>
+          <span>{{ c.labelKey | translate }}</span>
+        </button>
+      }
+      @if (currentMonthCtrl.get('rowColor')?.value) {
+        <button mat-menu-item (click)="setRowColor(currentMonthCtrl, null)">
+          <mat-icon>format_color_reset</mat-icon>
+          <span>{{ 'CASH_FLOW.CLEAR_COLOR' | translate }}</span>
+        </button>
+      }
+    </mat-menu>
   }
 </div>

@@ -94,6 +94,16 @@
     "MILESTONE_AMOUNT_TOTAL_ERROR": "סכום כל הפעימות חייב להיות שווה לסכום היעד"
   },
   "CASH_FLOW": {
+    "CARDS_VIEW": "תצוגת כרטיסיות",
+    "TABLE_VIEW": "תצוגת טבלה",
+    "PREV_MONTH": "חודש קודם",
+    "NEXT_MONTH": "חודש הבא",
+    "SWIPE_HINT": "החלק ימינה או שמאלה למעבר בין חודשים",
+    "MONTH_COUNTER": "חודש {{current}} מתוך {{total}}",
+    "SELECT_MONTH": "בחר חודש",
+    "CURRENT_MONTH_BADGE": "נוכחי",
+    "FIXED_OBLIGATIONS": "התחייבויות קבועות",
+    "NET_SAVINGS": "חיסכון חודשי",
     "GO_TO_CURRENT_MONTH": "חודש נוכחי",
     "ADD_MONTH": "הוסף חודש",
     "SAVE": "שמור",

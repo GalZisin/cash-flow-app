@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef, ChangeDetectionStrategy, signal } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, FormControl, AbstractControl } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,6 +27,7 @@ import { monthKey } from '../../../utils/cash-flow-chart.util';
 import { ExpenseCategorySelectorComponent } from '../expense-category-selector/expense-category-selector.component';
 import { CashFlowDefaultsDialogComponent } from '../cash-flow-defaults-dialog/cash-flow-defaults-dialog.component';
 import { CashFlowTableSkeletonComponent } from '../cash-flow-table-skeleton/cash-flow-table-skeleton.component';
+import { CashFlowCardsComponent } from '../cash-flow-cards/cash-flow-cards.component';
 import { ExpenseCategory } from '../../../models/expense-category.model';
 import { ExpenseItem, normalizeExpenseItem } from '../../../models/expense.model';
 import { Installment } from '../../../models/installment.model';
@@ -48,6 +49,7 @@ registerLocaleData(localeHe);
     ExpenseCategorySelectorComponent,
     CashFlowDefaultsDialogComponent,
     CashFlowTableSkeletonComponent,
+    CashFlowCardsComponent,
     CashFlowPrintReportComponent,
     CashFlowPdfDialogComponent,
     // GSAP Directives
@@ -62,6 +64,7 @@ registerLocaleData(localeHe);
 })
 export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges {
   @ViewChild('tableContainer') tableContainer!: ElementRef;
+  @ViewChild(CashFlowCardsComponent) cardsComponent?: CashFlowCardsComponent;
 
   // מצב סימולציה - קלט חיצוני
   @Input() isSimulation = false;
@@ -85,6 +88,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   }
 
   cashFlowForm!: FormGroup;
+  readonly viewMode = signal<'table' | 'cards'>('table');
   dataSource = new MatTableDataSource<AbstractControl>();
   activeRowCtrl: AbstractControl | null = null;
   activeRowIndex = 0;
@@ -185,6 +189,9 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     this.loadingStartedAt = Date.now();
     this.isLoading = true;
     this.loaderScheduled = false;
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      this.viewMode.set('cards');
+    }
 
     this.cashFlowForm = this.fb.group({
       months: this.fb.array([]),
@@ -408,6 +415,33 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   showDefaultsDialog = false;
   openDefaultsDialog() { this.showDefaultsDialog = true; this.cdr.markForCheck(); }
   closeDefaultsDialog() { this.showDefaultsDialog = false; this.cdr.markForCheck(); }
+
+  toggleViewMode(): void {
+    this.viewMode.update(mode => (mode === 'table' ? 'cards' : 'table'));
+    this.cdr.markForCheck();
+  }
+
+  onAddExpenseFromCard(event: { monthIndex: number; type: string }): void {
+    if (event.type === 'regular') {
+      this.addRegularExpense(event.monthIndex);
+    } else if (event.type === 'special') {
+      this.addSpecialExpense(event.monthIndex);
+    } else if (event.type === 'additionalIncome') {
+      this.addAdditionalIncome(event.monthIndex);
+    }
+  }
+
+  onDeleteExpenseFromCard(event: { monthIndex: number; expenseIndex: number; type: string }): void {
+    this.confirmDeleteExpense(
+      event.monthIndex,
+      event.expenseIndex,
+      event.type as 'regular' | 'special' | 'additionalIncome'
+    );
+  }
+
+  onColorRowFromCard(): void {
+    this.refreshDataSource();
+  }
 
   // --- Duplicate month ---
   duplicateMonth(monthIndex: number) {
@@ -771,6 +805,10 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
    * אם החודש הנוכחי לא קיים ברשימה - לא עושה כלום.
    */
   scrollToCurrentMonth(): void {
+    if (this.viewMode() === 'cards') {
+      this.cardsComponent?.goToCurrentMonth();
+      return;
+    }
     const now = new Date();
     const currentMonthIndex = this.months.controls.findIndex(ctrl => {
       const d: Date = ctrl.get('month')?.value;
