@@ -167,7 +167,16 @@
     "DEFAULTS_TITLE": "Default Settings for New Month",
     "REGULAR_EXPENSES_TOTAL": "Total Regular Expenses",
     "SPECIAL_EXPENSES_TOTAL": "Total Special Expenses",
-    "ADDITIONAL_INCOMES_TOTAL": "Total Additional Incomes"
+    "ADDITIONAL_INCOMES_TOTAL": "Total Additional Incomes",
+    "LAST_SAVED": "Last saved",
+    "UNSAVED_CHANGES": "Unsaved changes",
+    "UNDO": "Undo",
+    "REDO": "Redo",
+    "UNSAVED_LEAVE_TITLE": "Unsaved Changes",
+    "UNSAVED_LEAVE_MSG": "You have unsaved changes in the cash flow table. What would you like to do before leaving?",
+    "UNSAVED_SAVE_AND_LEAVE": "Save & Leave",
+    "UNSAVED_DISCARD_AND_LEAVE": "Discard & Leave",
+    "UNSAVED_STAY": "Stay"
   },
   "INVESTMENTS": {
     "TITLE": "Investment Tracker",

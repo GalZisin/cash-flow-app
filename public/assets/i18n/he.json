@@ -182,7 +182,16 @@
     "SAVINGS": "חיסכון",
     "ROW_ACTIONS": "פעולות שורה",
     "LOADING": "טוען נתוני התזרים",
-    "LOADING_SUBTITLE": "אנחנו מכינים את הטבלה בשבילך..."
+    "LOADING_SUBTITLE": "אנחנו מכינים את הטבלה בשבילך...",
+    "LAST_SAVED": "נשמר לאחרונה",
+    "UNSAVED_CHANGES": "שינויים לא שמורים",
+    "UNDO": "בטל פעולה",
+    "REDO": "בצע שוב",
+    "UNSAVED_LEAVE_TITLE": "שינויים שלא נשמרו",
+    "UNSAVED_LEAVE_MSG": "קיימים שינויים בתזרים שטרם נשמרו. מה תרצה לעשות לפני המעבר?",
+    "UNSAVED_SAVE_AND_LEAVE": "שמור ועבור",
+    "UNSAVED_DISCARD_AND_LEAVE": "צא בלי לשמור",
+    "UNSAVED_STAY": "הישאר בדף"
   },
   "AI": {
     "TAB_CHAT": "💬 צ'אט",

@@ -72,9 +72,31 @@ $white: var(--cf-surface);
     box-shadow: 0 0 0 3px rgba(var(--cf-success-rgb), 0.18);
   }
 
+  .dirty-status {
+    border-color: var(--cf-warning-solid, var(--cf-accent));
+    color: var(--cf-warning-text, var(--cf-text));
+  }
+
+  .dirty-dot {
+    background: var(--cf-warning-solid, var(--cf-accent));
+    box-shadow: 0 0 0 3px rgba(var(--cf-warning-rgb, var(--cf-accent-rgb)), 0.22);
+  }
+
+  .cf-confirm-warn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(var(--cf-warning-rgb, var(--cf-accent-rgb)), 0.14);
+    color: var(--cf-warning-solid, var(--cf-accent));
+  }
+
   .actions {
     flex-shrink: 0;
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     margin-bottom: 24px;
     align-items: center;
@@ -94,13 +116,17 @@ $white: var(--cf-surface);
       letter-spacing: 0;
       transition: all 0.2s ease;
 
-      &:hover {
+      &:hover:not(:disabled) {
         transform: translateY(-1px);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
       }
 
-      &:active {
+      &:active:not(:disabled) {
         transform: translateY(0);
+      }
+
+      &:disabled {
+        opacity: 0.45;
       }
     }
   }

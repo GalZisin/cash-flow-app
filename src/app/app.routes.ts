@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from './guards/unsaved-changes.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'cashflow', pathMatch: 'full' },
@@ -8,6 +9,7 @@ export const routes: Routes = [
       import('./features/cash-flow/cash-flow-table/cash-flow-table.component').then(
         (m) => m.CashFlowTableComponent
       ),
+    canDeactivate: [unsavedChangesGuard],
   },
   {
     path: 'investments',

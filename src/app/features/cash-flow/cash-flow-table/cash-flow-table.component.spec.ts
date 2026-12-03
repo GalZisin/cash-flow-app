@@ -107,4 +107,75 @@ describe('CashFlowTableComponent', () => {
     expect(exportToFile).toHaveBeenCalledOnceWith(saved);
     expect(component.isExportingExcel).toBeFalse();
   });
+
+  it('tracks dirty state, supports undo/redo and clears dirty after save', () => {
+    component.months.clear();
+    component.months.push(component.createMonth(new Date(2026, 9, 1), 1000));
+    component.calculateEndingBalances(false);
+    (component as any).isInitialized = true;
+    component.history.reset((component as any).captureSnapshot());
+    component.refreshDirtyState();
+
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.canUndo).toBeFalse();
+    expect(component.canRedo).toBeFalse();
+
+    // Edit income and commit
+    component.months.at(0).get('income')?.setValue(12000);
+    component.calculateEndingBalances();
+    component.commitHistory();
+
+    expect(component.hasUnsavedChanges).toBeTrue();
+    expect(component.canUndo).toBeTrue();
+    expect(component.months.at(0).get('endingBalance')?.value).toBe(13000);
+
+    // Undo reverts to baseline and clears dirty state
+    component.undo();
+    expect(component.months.at(0).get('income')?.value).toBe(0);
+    expect(component.months.at(0).get('endingBalance')?.value).toBe(1000);
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.canRedo).toBeTrue();
+
+    // Redo restores the edit and marks dirty again
+    component.redo();
+    expect(component.months.at(0).get('income')?.value).toBe(12000);
+    expect(component.hasUnsavedChanges).toBeTrue();
+
+    // Saving clears dirty state while preserving undo history
+    spyOn(TestBed.inject(CashFlowService), 'save').and.returnValue(of({ months: [] }));
+    component.save(true);
+    expect(component.hasUnsavedChanges).toBeFalse();
+    expect(component.canUndo).toBeTrue();
+  });
+
+  it('prompts on canDeactivate when dirty and resolves based on user choice', () => {
+    component.months.clear();
+    component.months.push(component.createMonth(new Date(2026, 9, 1), 1000));
+    (component as any).isInitialized = true;
+    component.history.reset((component as any).captureSnapshot());
+    component.refreshDirtyState();
+
+    expect(component.canDeactivate()).toBeTrue();
+
+    component.months.at(0).get('income')?.setValue(5000);
+    component.calculateEndingBalances();
+    component.commitHistory();
+    expect(component.hasUnsavedChanges).toBeTrue();
+
+    const result$ = component.canDeactivate();
+    expect(typeof result$).not.toBe('boolean');
+    expect(component.pendingLeavePrompt).toBeTrue();
+
+    let allowed: boolean | undefined;
+    (result$ as any).subscribe((v: boolean) => allowed = v);
+    component.resolveLeave(false);
+    expect(allowed).toBeFalse();
+    expect(component.pendingLeavePrompt).toBeFalse();
+  });
+
+  it('allows deactivation unconditionally in simulation mode', () => {
+    component.isSimulation = true;
+    component.hasUnsavedChanges = true;
+    expect(component.canDeactivate()).toBeTrue();
+  });
 });
