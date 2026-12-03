@@ -16,7 +16,7 @@
   width: 100%;
   max-width: 600px;
   margin: 0 auto;
-  padding: 8px 12px 24px;
+  padding: 6px 4px 28px;
   box-sizing: border-box;
 }
 
@@ -38,42 +38,49 @@
     gap: 8px;
 
     .nav-btn {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
       border-radius: 50%;
       background: var(--cf-surface-2, #f8fafc);
       border: 1px solid var(--cf-border, #e2e8f0);
+      color: var(--cf-text, #0f172a);
       display: flex;
       align-items: center;
       justify-content: center;
 
       mat-icon {
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
+        font-size: 22px;
+        width: 22px;
+        height: 22px;
       }
 
       &:disabled {
-        opacity: 0.4;
+        opacity: 0.35;
         cursor: not-allowed;
       }
     }
 
     .month-selector-container {
-      flex: 1;
-      text-align: center;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
 
       .month-select {
-        font-size: 1.15rem;
+        font-size: 1rem;
         font-weight: 700;
         color: var(--cf-text, #0f172a);
         text-align: center;
         background: var(--cf-surface-2, #f1f5f9);
-        border-radius: 20px;
-        padding: 6px 16px;
+        border: 1px solid var(--cf-border, #e2e8f0);
+        border-radius: 999px;
+        padding: 7px 14px;
         cursor: pointer;
         display: inline-block;
-        max-width: 100%;
+        width: 100%;
+        max-width: 230px;
+        box-sizing: border-box;
       }
     }
   }
@@ -82,24 +89,27 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     padding-top: 6px;
     border-top: 1px solid var(--cf-border, #f1f5f9);
 
     .month-counter-badge {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--cf-text-3, #64748b);
       background: var(--cf-surface-2, #f1f5f9);
-      padding: 3px 10px;
-      border-radius: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
     }
 
     .current-month-btn {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       height: 32px;
       line-height: 32px;
       padding: 0 10px;
-      border-radius: 16px;
+      border-radius: 999px;
 
       mat-icon {
         font-size: 16px;
@@ -110,6 +120,8 @@
     }
 
     .palette-btn {
+      width: 36px;
+      height: 36px;
       color: var(--cf-text-2, #475569);
     }
   }
@@ -144,44 +156,54 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 14px;
     padding-bottom: 10px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    border-bottom: 1px solid var(--cf-border, rgba(0, 0, 0, 0.06));
 
     .header-title-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
 
       .card-title {
-        font-size: 1.25rem;
+        font-size: 1.15rem;
         font-weight: 800;
         margin: 0;
         color: var(--cf-text, #0f172a);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .badge-current {
-        font-size: 0.72rem;
+        flex-shrink: 0;
+        font-size: 0.7rem;
         font-weight: 700;
-        background: #3b82f6;
-        color: #ffffff;
+        background: var(--cf-primary, #4f46e5);
+        color: var(--cf-on-primary, #ffffff);
         padding: 2px 8px;
-        border-radius: 10px;
+        border-radius: 999px;
       }
     }
 
     .net-savings-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      flex-shrink: 0;
+      white-space: nowrap;
       gap: 6px;
       padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid rgba(var(--cf-success-solid-rgb), 0.30);
       background: rgba(var(--cf-success-rgb), 0.10);
       color: var(--cf-success);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
 
       &.negative {
         border-color: rgba(var(--cf-danger-solid-rgb), 0.30);
@@ -190,7 +212,7 @@
       }
 
       .pill-label {
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         font-weight: 600;
         opacity: 0.85;
       }
@@ -205,6 +227,7 @@
     margin-bottom: 14px;
 
     .kpi-card {
+      min-width: 0;
       background: var(--cf-surface-2, #f8fafc);
       border: 1px solid var(--cf-border, #e2e8f0);
       border-radius: 12px;
@@ -214,30 +237,37 @@
       justify-content: center;
 
       .kpi-label {
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 600;
         color: var(--cf-text-3, #64748b);
         margin-bottom: 4px;
       }
 
       .kpi-val {
-        font-size: 1.05rem;
+        font-size: 1.02rem;
         font-weight: 700;
         color: var(--cf-text, #0f172a);
+        font-variant-numeric: tabular-nums;
+        word-break: break-word;
 
         .amount-display {
+          display: inline-block;
           cursor: pointer;
           border-bottom: 1px dashed var(--cf-border-strong, #94a3b8);
+          padding: 2px 0;
         }
 
         .kpi-input {
-          font-size: 1rem;
+          box-sizing: border-box;
+          font-size: 0.95rem;
           font-weight: 700;
-          padding: 2px 6px;
-          border: 1px solid var(--cf-border, #cbd5e1);
+          padding: 4px 8px;
+          border: 1px solid var(--cf-primary, #4f46e5);
           border-radius: 6px;
           background: var(--cf-surface, #ffffff);
-          width: 90%;
+          color: var(--cf-text, #0f172a);
+          width: 100%;
+          outline: none;
         }
 
         .kpi-sub {
@@ -271,11 +301,11 @@
 
   // Summary bars
   .visual-summary-container {
-    background: rgba(0, 0, 0, 0.06);
+    background: var(--cf-surface-3, rgba(0, 0, 0, 0.06));
     height: 8px;
     border-radius: 4px;
     overflow: hidden;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
 
     .mini-bar {
       height: 100%;
@@ -311,7 +341,7 @@
           font-size: 18px;
           width: 18px;
           height: 18px;
-          color: #6366f1;
+          color: var(--cf-primary, #4f46e5);
         }
       }
 
@@ -324,9 +354,10 @@
           display: flex;
           justify-content: space-between;
           align-items: center;
+          gap: 8px;
           font-size: 0.85rem;
-          padding: 4px 0;
-          border-bottom: 1px dashed rgba(0, 0, 0, 0.05);
+          padding: 5px 0;
+          border-bottom: 1px dashed var(--cf-border, rgba(0, 0, 0, 0.05));
 
           &:last-child {
             border-bottom: none;
@@ -340,21 +371,28 @@
           .fixed-amount {
             font-weight: 700;
             color: var(--cf-text, #0f172a);
+            font-variant-numeric: tabular-nums;
           }
 
           .fixed-val {
             .amount-display {
               cursor: pointer;
               font-weight: 700;
+              font-variant-numeric: tabular-nums;
               border-bottom: 1px dashed var(--cf-border-strong, #94a3b8);
             }
 
             .fixed-input {
-              width: 90px;
-              padding: 2px 6px;
-              border: 1px solid var(--cf-border, #cbd5e1);
+              box-sizing: border-box;
+              width: 100px;
+              padding: 4px 8px;
+              border: 1px solid var(--cf-primary, #4f46e5);
               border-radius: 6px;
+              background: var(--cf-surface, #ffffff);
+              color: var(--cf-text, #0f172a);
               font-size: 0.85rem;
+              font-weight: 700;
+              outline: none;
             }
           }
         }
@@ -432,32 +470,49 @@
           }
 
           .row-desc-input {
-            flex: 2;
+            flex: 2 1 0;
             min-width: 0;
+            box-sizing: border-box;
+            min-height: 38px;
             border: 1px solid var(--cf-border, #cbd5e1);
-            border-radius: 6px;
-            padding: 6px 8px;
+            border-radius: 8px;
+            padding: 6px 10px;
             font-size: 0.85rem;
             background: var(--cf-surface, #ffffff);
             color: var(--cf-text, #0f172a);
+            outline: none;
+
+            &:focus {
+              border-color: var(--cf-primary, #4f46e5);
+            }
           }
 
           .row-amt-input {
-            flex: 1;
-            min-width: 60px;
+            flex: 1 1 0;
+            min-width: 72px;
+            max-width: 110px;
+            box-sizing: border-box;
+            min-height: 38px;
             border: 1px solid var(--cf-border, #cbd5e1);
-            border-radius: 6px;
+            border-radius: 8px;
             padding: 6px 8px;
             font-size: 0.85rem;
             font-weight: 600;
+            font-variant-numeric: tabular-nums;
             background: var(--cf-surface, #ffffff);
             color: var(--cf-text, #0f172a);
+            outline: none;
+
+            &:focus {
+              border-color: var(--cf-primary, #4f46e5);
+            }
           }
 
           .row-delete-btn {
-            width: 36px;
-            height: 36px;
-            color: #ef4444;
+            flex-shrink: 0;
+            width: 38px;
+            height: 38px;
+            color: var(--cf-danger, #be123c);
 
             mat-icon {
               font-size: 20px;
@@ -489,7 +544,7 @@
     justify-content: flex-end;
     margin-top: 14px;
     padding-top: 10px;
-    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    border-top: 1px solid var(--cf-border, rgba(0, 0, 0, 0.05));
 
     .duplicate-btn {
       font-size: 0.85rem;
@@ -580,5 +635,52 @@
   to {
     transform: translateX(0);
     opacity: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .mobile-cards-wrapper {
+    padding: 4px 0 24px;
+    gap: 10px;
+  }
+
+  .cards-nav-bar {
+    padding: 8px 10px;
+    border-radius: 14px;
+
+    .nav-controls .nav-btn {
+      width: 36px;
+      height: 36px;
+    }
+
+    .nav-controls .month-selector-container .month-select {
+      font-size: 0.95rem;
+      padding: 6px 10px;
+    }
+  }
+
+  .active-month-card {
+    padding: 12px;
+    border-radius: 14px;
+
+    .kpi-grid {
+      gap: 8px;
+
+      .kpi-card {
+        padding: 8px 10px;
+
+        .kpi-val {
+          font-size: 0.96rem;
+        }
+      }
+    }
+
+    .card-sections .expansion-item .expansion-content {
+      padding: 8px 10px 12px;
+
+      .expense-row .row-amt-input {
+        min-width: 64px;
+      }
+    }
   }
 }

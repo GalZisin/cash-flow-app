@@ -32,6 +32,27 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+
+      > div:first-child {
+          min-width: 0;
+          flex: 1 1 auto;
+      }
+
+      > div:last-child {
+          flex-shrink: 0;
+      }
+  }
+
+  @media (max-width: 768px) {
+      .inv-header,
+      .inv-item {
+          padding: 10px 12px;
+      }
+
+      .add-form {
+          padding: 12px;
+      }
   }
 
   .inv-item:last-child {

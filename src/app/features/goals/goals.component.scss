@@ -824,11 +824,18 @@ h3 {
 
 @media (max-width: 760px) {
     .goals-page {
-        padding: 24px 14px 40px;
+        padding: 12px 12px 32px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .goals-page:not(.simulation-mode) {
+        display: block;
+        overflow-y: auto;
     }
 
     .overview {
         grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
     }
 
     // one column: form and cards scroll together inside the workspace

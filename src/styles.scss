@@ -74,6 +74,13 @@ app-root {
     height: calc(100% - 3rem);
 }
 
+@media (max-width: 768px) {
+    .app-content>app-cash-flow-table {
+        margin: 0;
+        height: 100%;
+    }
+}
+
 @media print {
 
     html,

@@ -198,6 +198,7 @@
         color: var(--cf-text-4);
         border-bottom: 1px solid var(--cf-border);
         padding: 8px 10px;
+        white-space: nowrap;
     }
 
     .snap-table td {
@@ -206,6 +207,7 @@
         padding: 8px 10px;
         border-bottom: 1px solid #f8f9fb;
         vertical-align: middle;
+        font-variant-numeric: tabular-nums;
     }
 
     .snap-table tr:last-child td {
@@ -213,12 +215,16 @@
     }
 
     .table-scroll {
+        overflow-x: auto;
         overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
         display: block;
     }
 
     .table-scroll-sm {
+        overflow-x: auto;
         overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
         display: block;
     }
 
@@ -714,4 +720,36 @@
 
     .edit-rate-grp {
         width: 120px;
-    }
+    }
+
+    @media (max-width: 768px) {
+        .det-name-bar {
+            position: static;
+            padding: 10px 12px;
+        }
+
+        .chart-wrap {
+            margin-left: 10px !important;
+            margin-right: 10px !important;
+            padding: 14px 10px 16px;
+        }
+
+        .perf-panel {
+            margin-left: 10px !important;
+            margin-right: 10px !important;
+            padding: 10px;
+        }
+
+        .kpi-card {
+            min-width: calc(50% - 6px);
+            padding: 8px 12px;
+        }
+
+        .section-title {
+            padding: 10px 12px 6px;
+        }
+
+        .add-row {
+            padding: 10px 12px;
+        }
+    }

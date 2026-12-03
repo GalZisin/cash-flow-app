@@ -113,6 +113,9 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
   private readonly loaderRevealDelayMs = 250;
   private loaderScheduled = false;
   private loadingStartedAt = 0;
+  private isDestroyed = false;
+  private loadingHideTimerId: ReturnType<typeof setTimeout> | null = null;
+  private loaderRevealTimerId: ReturnType<typeof setTimeout> | null = null;
   private installmentItems$ = toObservable(this.installmentService.items); // Corrected: installmentService.items is already a signal
   private previousInstallments: Installment[] = [];
 
@@ -293,10 +296,13 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
       this.isInitialized = true;
       this.history.reset(this.captureSnapshot());
       this.refreshDirtyState();
+      this.cardsComponent?.goToCurrentMonth();
+      this.cardsComponent?.refresh();
 
       const elapsed = Date.now() - this.loadingStartedAt;
       const remainingDisplayMs = Math.max(this.minLoadingDisplayMs - elapsed, 0);
-      window.setTimeout(() => {
+      this.loadingHideTimerId = window.setTimeout(() => {
+        if (this.isDestroyed) return;
         this.isLoading = false;
         this.loaderScheduled = false;
         this.cdr.detectChanges();
@@ -312,6 +318,15 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
   }
 
   ngOnDestroy(): void {
+    this.isDestroyed = true;
+    if (this.loadingHideTimerId !== null) {
+      clearTimeout(this.loadingHideTimerId);
+      this.loadingHideTimerId = null;
+    }
+    if (this.loaderRevealTimerId !== null) {
+      clearTimeout(this.loaderRevealTimerId);
+      this.loaderRevealTimerId = null;
+    }
     if (this.leaveSubject) {
       this.leaveSubject.next(false);
       this.leaveSubject.complete();
@@ -415,6 +430,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     this.applySnapshotsToForm(target);
     this.syncServiceWithCurrentData();
     this.refreshDirtyState();
+    this.cardsComponent?.refresh();
     this.cdr.detectChanges();
   }
 
@@ -427,6 +443,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     this.applySnapshotsToForm(target);
     this.syncServiceWithCurrentData();
     this.refreshDirtyState();
+    this.cardsComponent?.refresh();
     this.cdr.detectChanges();
   }
 
@@ -543,8 +560,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     }
 
     this.loaderScheduled = true;
-    window.setTimeout(() => {
-      if (!this.isInitialized && !this.isSimulation) {
+    this.loaderRevealTimerId = window.setTimeout(() => {
+      if (!this.isDestroyed && !this.isInitialized && !this.isSimulation) {
         this.isLoading = true;
         this.cdr.detectChanges();
       }
@@ -840,6 +857,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     // עדכון ה-Service בנתונים העדכניים ביותר עבור הסימולטור של הפריסות
     this.syncServiceWithCurrentData();
     this.refreshDirtyState();
+    this.cardsComponent?.refresh();
     this.cdr.detectChanges();
   }
 
@@ -850,6 +868,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
   refreshDataSource() {
     this.cdr.markForCheck();
     this.dataSource.data = [...this.months.controls];
+    this.cardsComponent?.refresh();
   }
 
   addMonth() {
@@ -1133,6 +1152,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     this.isLoading = false;
     this.history.reset(this.captureSnapshot());
     this.refreshDirtyState();
+    this.cardsComponent?.goToCurrentMonth();
+    this.cardsComponent?.refresh();
     this.cdr.detectChanges();
   }
 

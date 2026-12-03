@@ -643,3 +643,15 @@
         color: var(--cf-text-3) !important;
     }
 }
+
+@media (max-width: 768px) {
+    .inst-body {
+        padding: 12px 12px 32px;
+        -webkit-overflow-scrolling: touch;
+
+        .row.g-4 {
+            --bs-gutter-x: 12px;
+            --bs-gutter-y: 12px;
+        }
+    }
+}

@@ -194,4 +194,19 @@ describe('CashFlowTableComponent', () => {
     component.hasUnsavedChanges = true;
     expect(component.canDeactivate()).toBeTrue();
   });
+
+  it('refreshes cards view when months are populated in cards mode', () => {
+    component.viewMode.set('cards');
+    fixture.detectChanges();
+
+    component.months.clear();
+    component.months.push(component.createMonth(new Date(2026, 10, 1), 2500));
+    component.months.at(0).get('income')?.setValue(10000);
+    component.calculateEndingBalances(false);
+    fixture.detectChanges();
+
+    const card = fixture.nativeElement.querySelector('.active-month-card');
+    expect(card).toBeTruthy();
+    expect(card.textContent).toContain('12,500');
+  });
 });

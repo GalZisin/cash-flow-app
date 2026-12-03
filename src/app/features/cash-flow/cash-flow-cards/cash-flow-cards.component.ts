@@ -124,6 +124,7 @@ export class CashFlowCardsComponent implements OnInit {
       const dir = index > this.currentIndex() ? 'slide-left' : 'slide-right';
       this.triggerSlide(dir);
       this.currentIndex.set(index);
+      this.cdr.markForCheck();
     }
   }
 

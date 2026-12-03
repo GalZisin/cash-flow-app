@@ -99,6 +99,25 @@
         color: var(--cf-text-4);
     }
 
+    @media (max-width: 768px) {
+        .sim-header {
+            padding: 10px 12px;
+        }
+
+        .sim-body {
+            padding: 14px 12px;
+        }
+
+        .result-bar {
+            padding: 12px 14px;
+            gap: 14px !important;
+        }
+
+        .rv-main {
+            font-size: 1.15rem;
+        }
+    }
+
     // ════════════════════════════════════════════════════════════
     // DARK MODE
     // ════════════════════════════════════════════════════════════

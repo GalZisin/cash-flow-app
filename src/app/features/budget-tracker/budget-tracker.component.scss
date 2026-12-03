@@ -204,6 +204,7 @@
       grid-template-columns: 1fr;
       overflow-y: auto;
       overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
     }
 
     .left-column,
@@ -225,7 +226,7 @@
 @media (max-width: 768px) {
   .budget-tracker-container {
     .budget-header {
-      padding: 16px 16px 12px 16px;
+      padding: 12px 12px 10px 12px;
 
       .header-top {
         flex-direction: column;
@@ -255,12 +256,12 @@
     }
 
     .content-layout {
-      padding: 0 16px 16px 16px;
+      padding: 0 12px 24px 12px;
     }
 
     .categories-grid {
       grid-template-columns: 1fr;
-      gap: 16px;
+      gap: 12px;
     }
   }
 }
