@@ -526,6 +526,7 @@ $white: var(--cf-surface);
 // interactive table, its toolbar and overlays.
 @media print {
   .cash-flow-table {
+    display: block;
     height: auto;
     min-height: 0;
     padding: 0;

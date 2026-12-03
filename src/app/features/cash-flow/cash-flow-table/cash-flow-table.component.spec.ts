@@ -80,7 +80,9 @@ describe('CashFlowTableComponent', () => {
 
       component.onPdfConfirmed({ from: '2026-02', to: '2026-03', includeCharts: false, includeDetails: true });
       expect(component.showPdfDialog).toBeFalse();
-      jasmine.clock().tick(60);
+      expect(component.printRows.length).toBe(2);
+      expect(component.printIncludeCharts).toBeFalse();
+      jasmine.clock().tick(90);
       expect(printSpy).toHaveBeenCalledTimes(1);
 
       window.dispatchEvent(new Event('beforeprint'));

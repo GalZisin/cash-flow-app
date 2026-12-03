@@ -1089,6 +1089,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
   lastPdfOptions: ReportOptions | null = null;
   /** The range for the print that is about to start; Ctrl+P without the dialog prints everything. */
   private pendingPdfOptions: ReportOptions | null = null;
+  private isPrintPrepared = false;
   private restoreThemeAfterPrint: (() => void) | null = null;
   private titleBeforePrint: string | null = null;
 
@@ -1107,16 +1108,15 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     this.lastPdfOptions = options;
     this.pendingPdfOptions = options;
     this.showPdfDialog = false;
-    this.cdr.detectChanges();
-    // Let the dialog leave the DOM before the browser's print dialog freezes the page.
-    setTimeout(() => window.print(), 50);
+    // Render the print report BEFORE window.print() so Chromium's print preview
+    // snapshots the populated rows, charts and light-mode tokens instead of an empty report.
+    this.preparePrintReport(options);
+    // Let the dialog leave the DOM and the report paint before window.print() freezes the page.
+    setTimeout(() => window.print(), 80);
   }
 
-  /** Runs for the PDF button and for Ctrl+P alike: rebuilds the report from the table as shown. */
-  @HostListener('window:beforeprint')
-  onBeforePrint() {
+  private preparePrintReport(options: ReportOptions | null) {
     const all = this.cashFlowForm ? buildExportMonthRows(this.months.getRawValue()) : [];
-    const options = this.pendingPdfOptions;
     this.printRows = filterRowsByRange(all, options);
     this.printIncludeCharts = options?.includeCharts ?? true;
     this.printIncludeDetails = options?.includeDetails ?? true;
@@ -1125,7 +1125,16 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     // "שמור כ-PDF" מציע את כותרת הדף כשם הקובץ
     this.titleBeforePrint ??= document.title;
     document.title = reportFileName(this.printRows);
+    this.isPrintPrepared = true;
     this.cdr.detectChanges();
+  }
+
+  /** Runs for the PDF button and for Ctrl+P alike: rebuilds the report from the table as shown. */
+  @HostListener('window:beforeprint')
+  onBeforePrint() {
+    if (!this.isPrintPrepared) {
+      this.preparePrintReport(this.pendingPdfOptions);
+    }
   }
 
   @HostListener('window:afterprint')
@@ -1133,6 +1142,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges,
     if (this.titleBeforePrint !== null) document.title = this.titleBeforePrint;
     this.titleBeforePrint = null;
     this.pendingPdfOptions = null;
+    this.isPrintPrepared = false;
     this.restoreThemeAfterPrint?.();
     this.restoreThemeAfterPrint = null;
   }
