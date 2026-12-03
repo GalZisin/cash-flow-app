@@ -114,8 +114,13 @@ class BudgetService {
         let totalBudget = 0;
         let totalSpent = 0;
 
-        // בניית תקציב לכל קטגוריה
-        Object.keys(settings).forEach(category => {
+        const allCategories = new Set([
+            ...Object.keys(settings),
+            ...Object.keys(spentByCategory)
+        ]);
+
+        // בניית תקציב לכל קטגוריה (כולל קטגוריות עם הוצאות שאין להן תקציב מוגדר)
+        allCategories.forEach(category => {
             const monthlyLimit = settings[category] || 0;
             const spent = spentByCategory[category] || 0;
             const remaining = monthlyLimit - spent;
@@ -182,8 +187,12 @@ class BudgetService {
     getDefaultSettings() {
         return {
             FOOD: 3000,
+            DINING_OUT: 1200,
             CAR: 1500,
             HOME: 2000,
+            HOME_IMPROVEMENT: 0,
+            FURNITURE: 0,
+            APPLIANCES: 0,
             VACATION: 1000,
             ENTERTAINMENT: 800,
             GIFTS: 500,
@@ -206,7 +215,7 @@ class BudgetService {
 
         // בדיקה שכל הערכים חיוביים
         Object.entries(settings).forEach(([key, value]) => {
-            if (typeof value !== 'number' || value < 0) {
+            if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
                 throw new ValidationError(`Invalid budget value for category ${key}`);
             }
         });

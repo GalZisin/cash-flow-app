@@ -69,7 +69,7 @@ export class AiAssistantComponent implements OnInit, AfterViewChecked {
   pendingDeleteReportId = signal<string | null>(null);
 
   // Dashboard
-  realCurrentBalance = signal(0);
+  realCurrentBalance = signal<number | null>(null);
   totalActiveInstallments = signal(0);
   totalMonthlyInstallmentsPayment = signal(0);
   totalInvestmentsValue = signal(0);
@@ -273,7 +273,7 @@ export class AiAssistantComponent implements OnInit, AfterViewChecked {
 
     const dashboard: InsightsDashboard = {
       kpis: {
-        balanceToday: this.realCurrentBalance() || this.summary()?.currentBalance || 0,
+        balanceToday: this.realCurrentBalance() ?? this.summary()?.currentBalance ?? 0,
         totalInvestments: this.totalInvestmentsValue(),
         activeInstallments: this.totalActiveInstallments(),
         monthlyInstallmentsPayment: this.totalMonthlyInstallmentsPayment(),
@@ -408,10 +408,12 @@ export class AiAssistantComponent implements OnInit, AfterViewChecked {
       next: (token: string) => {
         if (!assistantMsg) {
           this.chatLoading.set(false);
-          assistantMsg = { role: 'assistant', content: '', timestamp: new Date() };
+          assistantMsg = { role: 'assistant', content: token, timestamp: new Date() };
           this.messages.update(msgs => [...msgs, assistantMsg!]);
+        } else {
+          assistantMsg = { ...assistantMsg, content: assistantMsg.content + token };
+          this.messages.update(msgs => [...msgs.slice(0, -1), assistantMsg!]);
         }
-        assistantMsg.content += token;
         this.shouldScroll = true;
       },
       error: (err: any) => {
@@ -423,12 +425,12 @@ export class AiAssistantComponent implements OnInit, AfterViewChecked {
           : this.translate.instant('AI.PARTIAL_RESPONSE_ERROR', { error: extractServerMessage(err) || 'Failed to get response' });
 
         if (!assistantMsg) {
-          assistantMsg = { role: 'assistant', content: '', timestamp: new Date() };
+          assistantMsg = { role: 'assistant', content: `\n\n**${errorMessage}**`, timestamp: new Date() };
           this.messages.update(msgs => [...msgs, assistantMsg!]);
+        } else {
+          assistantMsg = { ...assistantMsg, content: assistantMsg.content + `\n\n**${errorMessage}**` };
+          this.messages.update(msgs => [...msgs.slice(0, -1), assistantMsg!]);
         }
-
-        assistantMsg.content += `\n\n**${errorMessage}**`;
-        this.messages.update(msgs => [...msgs]); // the streamed text was appended in place: let the context meter see it
         this.saveConversation();
         this.refreshUsage();
         this.currentStreamSubscription = null; // Clear subscription on error
@@ -509,7 +511,12 @@ export class AiAssistantComponent implements OnInit, AfterViewChecked {
   }
 
   formatText(text: string): string {
-    return text
+    const escaped = String(text ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    return escaped
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Bold
       .replace(/\*(.*?)\*/g, '<em>$1</em>') // Italic
       .replace(/^### (.+)$/gm, '<h6 class="fw-bold mt-2 mb-1">$1</h6>') // H3

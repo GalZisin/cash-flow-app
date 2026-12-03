@@ -57,4 +57,24 @@ describe('AiAssistantComponent', () => {
     expect(component.insightsError()).toBe('AI_API_KEY is not set');
     expect(component.insights().length).toBe(0);
   });
+
+  it('formatText escapes raw HTML tags while formatting markdown', () => {
+    const component = TestBed.createComponent(AiAssistantComponent).componentInstance;
+    const html = component.formatText('**Bold** <script>alert(1)</script> & *em*');
+    expect(html).toContain('<strong>Bold</strong>');
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).toContain('&amp;');
+    expect(html).toContain('<em>em</em>');
+  });
+
+  it('loadInsights preserves a real current balance of 0 instead of falling back to summary', () => {
+    const component = TestBed.createComponent(AiAssistantComponent).componentInstance;
+    component.realCurrentBalance.set(0);
+    component.summary.set({ currentBalance: 50000 } as any);
+
+    component.loadInsights();
+    const req = http.expectOne(r => r.url.endsWith('/ai/insights'));
+    expect(req.request.body.dashboard.kpis.balanceToday).toBe(0);
+    req.flush({ model: 'm', archived: false, report: null, insights: [] });
+  });
 });

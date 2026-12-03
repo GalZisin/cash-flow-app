@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 
 import { BudgetService } from '../../services/budget.service';
 import { MonthlyBudget, CategoryBudget, BudgetSettings } from '../../models/budget.model';
@@ -80,40 +81,30 @@ export class BudgetTrackerComponent implements OnInit {
     this.budgetForm = this.fb.group(formControls);
   }
 
-  private async loadData(): Promise<void> {
+  private loadData(): void {
     this.isLoading.set(true);
-    try {
-      // טעינת הגדרות תקציב
-      this.budgetService.loadBudgetSettings().subscribe({
-        next: (settings) => {
+
+    const settings$ = this.budgetService.loadBudgetSettings().pipe(
+      catchError(() => of(this.budgetService.getDefaultBudgetSettings()))
+    );
+    const budget$ = this.budgetService.getMonthlyBudget(this.currentMonth()).pipe(
+      catchError(() => of(null))
+    );
+
+    forkJoin({ settings: settings$, budget: budget$ })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: ({ settings, budget }) => {
           this.budgetSettings.set(settings);
           this.budgetForm.patchValue(settings);
+          if (budget) {
+            this.monthlyBudget.set(budget);
+          }
         },
-        error: () => {
-          // אם אין הגדרות, השתמש בברירת מחדל
-          const defaultSettings = this.budgetService.getDefaultBudgetSettings();
-          this.budgetSettings.set(defaultSettings);
-          this.budgetForm.patchValue(defaultSettings);
+        error: (error) => {
+          console.error('Failed to load budget data:', error);
         }
       });
-
-      // טעינת תקציב חודשי
-      this.budgetService.getMonthlyBudget(this.currentMonth()).subscribe({
-        next: (budget) => {
-          this.monthlyBudget.set(budget);
-        },
-        error: () => {
-          // אם אין נתונים, חשב מקומית
-          // TODO: integrate with cash-flow service
-        },
-        complete: () => {
-          this.isLoading.set(false);
-        }
-      });
-    } catch (error) {
-      console.error('Failed to load budget data:', error);
-      this.isLoading.set(false);
-    }
   }
 
   toggleEditMode(): void {

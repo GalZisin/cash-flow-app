@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject, AfterViewInit, ViewChild, ElementRef, Input, OnChanges, SimpleChanges, HostListener, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, FormArray, ReactiveFormsModule, FormControl, AbstractControl } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,7 +13,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { registerLocaleData } from '@angular/common';
 import localeHe from '@angular/common/locales/he'; // Import Hebrew locale data
 import { combineLatest, firstValueFrom } from 'rxjs';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule, TranslateService, LangChangeEvent } from '@ngx-translate/core';
 import { CashFlowService } from '../../../services/cash-flow.service';
 import { CashFlowCalculationService, MonthValues } from '../../../services/cash-flow-calculation.service';
@@ -76,6 +76,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
   private decimalPipe = inject(DecimalPipe);
   private calc = inject(CashFlowCalculationService);
   private excelExport = inject(CashFlowExcelExportService);
+  private destroyRef = inject(DestroyRef);
   /** Maps the stored row color (a hex kept for backwards compatibility) to the
    *  data-row-color key the SCSS styles through the theme's status tokens. */
   rowColorKey(hexColor: string | null | undefined): RowColorKey | null {
@@ -194,8 +195,8 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
       return;
     }
 
-    // האזנה לשינויים בפריסות - עדכון התצוגה ושמירה אוטומטית לקובץ ה-JSON
-    this.installmentItems$.subscribe(() => {
+    // האזנה לשינויים בפריסות - עדכון התצוגה ושמירה אוטומטית
+    this.installmentItems$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const currentInstallments = this.installmentService.items();
       if (!this.isInitialized) {
         this.previousInstallments = [...currentInstallments];
@@ -207,7 +208,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
       removedInstallments.forEach(item => this.removeDeletedLoanAmount(item));
       this.previousInstallments = [...currentInstallments];
       this.calculateEndingBalances();
-      this.save(true); // שמירה שקטה כדי לסנכרן את ה-loanPayment החדש לקובץ
+      this.save(true); // שמירה שקטה כדי לסנכרן את ה-loanPayment החדש
     });
 
     this.scheduleDataLoaderOverlay();
@@ -216,7 +217,7 @@ export class CashFlowTableComponent implements OnInit, AfterViewInit, OnChanges 
     combineLatest([
       this.installmentService.load(),
       this.cashFlowService.load()
-    ]).subscribe(([_, data]: [unknown, { months: any[] }]) => {
+    ]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([_, data]: [unknown, { months: any[] }]) => {
       if (data && data.months?.length) {
         data.months.forEach((m: any) => {
           const rawDate = new Date(m.month);

@@ -163,8 +163,9 @@ function buildSummary({ cashFlow, installments = [], investments = [], defaults 
   const avgMonthlySavings = avgMonthlyIncome - avgMonthlyExpenses;
 
   // --- Balance Trend ---
-  const now = new Date();
-  const nowStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const todayStr = toDateStr(today);
+  const nowStr = todayStr.slice(0, 7);
+  const [todayYear, todayMonth] = nowStr.split('-').map(Number);
   const currentMonthEntry = months.find(m => m.month.startsWith(nowStr));
 
   const balanceStart = oldest.startingBalance;
@@ -252,7 +253,7 @@ function buildSummary({ cashFlow, installments = [], investments = [], defaults 
   // --- 6-month Forecast (simple linear projection) ---
   const forecast = [];
   let projectedBalance = currentBalance;
-  let forecastDate = new Date(now.getFullYear(), now.getMonth(), 1);
+  let forecastDate = new Date(todayYear, todayMonth - 1, 1);
   for (let i = 1; i <= 6; i++) {
     forecastDate.setMonth(forecastDate.getMonth() + 1);
     projectedBalance += avgMonthlySavings;
