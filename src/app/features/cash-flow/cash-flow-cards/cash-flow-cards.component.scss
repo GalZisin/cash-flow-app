@@ -176,15 +176,17 @@
       align-items: center;
       gap: 6px;
       padding: 4px 10px;
-      border-radius: 14px;
-      background: #ecfdf5;
-      color: #059669;
+      border-radius: 999px;
+      border: 1px solid rgba(var(--cf-success-solid-rgb), 0.30);
+      background: rgba(var(--cf-success-rgb), 0.10);
+      color: var(--cf-success);
       font-size: 0.85rem;
       font-weight: 700;
 
       &.negative {
-        background: #fef2f2;
-        color: #dc2626;
+        border-color: rgba(var(--cf-danger-solid-rgb), 0.30);
+        background: rgba(var(--cf-danger-rgb), 0.10);
+        color: var(--cf-danger);
       }
 
       .pill-label {
@@ -241,26 +243,26 @@
         .kpi-sub {
           display: block;
           font-size: 0.7rem;
-          color: #059669;
+          color: var(--cf-success);
           font-weight: 600;
           margin-top: 2px;
         }
       }
 
       &.highlight {
-        background: #f0fdf4;
-        border-color: #bbf7d0;
+        background: rgba(var(--cf-success-rgb), 0.10);
+        border-color: rgba(var(--cf-success-solid-rgb), 0.30);
 
         .kpi-val {
-          color: #166534;
+          color: var(--cf-success);
         }
 
         &.negative {
-          background: #fef2f2;
-          border-color: #fecaca;
+          background: rgba(var(--cf-danger-rgb), 0.10);
+          border-color: rgba(var(--cf-danger-solid-rgb), 0.30);
 
           .kpi-val {
-            color: #991b1b;
+            color: var(--cf-danger);
           }
         }
       }
@@ -504,6 +506,24 @@
 
   @include status.status-pills;
   @include status.negative-amount;
+
+  &[data-row-color] {
+    background: rgba(var(--row-rgb), 0.12);
+    border-color: rgba(var(--row-rgb), 0.35);
+    box-shadow: inset -4px 0 0 0 rgb(var(--row-rgb));
+  }
+
+  &[data-row-color='green'] { --row-rgb: var(--cf-success-solid-rgb); }
+  &[data-row-color='yellow'] { --row-rgb: var(--cf-warning-solid-rgb); }
+  &[data-row-color='red'] { --row-rgb: var(--cf-danger-solid-rgb); }
+}
+
+:host-context([data-theme="dark"]),
+:host-context([data-bs-theme="dark"]),
+:host-context(.dark-mode) {
+  .active-month-card[data-row-color] {
+    background: rgba(var(--row-rgb), 0.16);
+  }
 }
 
 // Swipe Hint
@@ -534,6 +554,10 @@
   margin-left: 10px;
   vertical-align: middle;
   border: 1px solid rgba(0, 0, 0, 0.15);
+
+  &[data-row-color='green'] { background-color: var(--cf-success-solid); }
+  &[data-row-color='yellow'] { background-color: var(--cf-warning-solid); }
+  &[data-row-color='red'] { background-color: var(--cf-danger-solid); }
 }
 
 // Slide keyframes

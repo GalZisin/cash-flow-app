@@ -21,6 +21,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { InstallmentService } from '../../../services/installment.service';
 import { ExpenseCategorySelectorComponent } from '../expense-category-selector/expense-category-selector.component';
+import { rowColorKey, RowColorKey } from '../../../utils/cash-flow-export.util';
 
 export interface CardColorOption {
   labelKey: string;
@@ -72,6 +73,10 @@ export class CashFlowCardsComponent implements OnInit {
     { labelKey: 'CASH_FLOW.COLOR_YELLOW', value: '#fef9c3' },
     { labelKey: 'CASH_FLOW.COLOR_GREEN', value: '#dcfce7' }
   ];
+
+  rowColorKey(hexColor: string | null | undefined): RowColorKey | null {
+    return rowColorKey(hexColor);
+  }
 
   // Touch swipe state
   private touchStartX = 0;

@@ -60,7 +60,7 @@
       <div class="active-month-card mat-elevation-z3"
         [class.slide-left]="slideAnimation() === 'slide-left'"
         [class.slide-right]="slideAnimation() === 'slide-right'"
-        [style.background]="currentMonthCtrl.get('rowColor')?.value || ''">
+        [attr.data-row-color]="rowColorKey(currentMonthCtrl.get('rowColor')?.value)">
 
         <!-- Card Header -->
         <div class="card-header">
@@ -365,7 +365,7 @@
     <mat-menu #cardColorMenu="matMenu">
       @for (c of ROW_COLORS; track c.value) {
         <button mat-menu-item (click)="setRowColor(currentMonthCtrl, c.value)">
-          <span class="color-swatch-circle" [style.background-color]="c.value"></span>
+          <span class="color-swatch-circle" [attr.data-row-color]="rowColorKey(c.value)"></span>
           <span>{{ c.labelKey | translate }}</span>
         </button>
       }
