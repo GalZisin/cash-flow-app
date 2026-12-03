@@ -72,7 +72,11 @@ $rgb-keys: (bg, surface, text, primary, accent, success, danger, warning, succes
 /// Points Bootstrap and Angular Material at the theme tokens, so their components follow the theme.
 @mixin framework-bridges {
   html:root {
+    --cf-font-family: 'Heebo', 'Inter', system-ui, -apple-system, sans-serif;
+
     // Bootstrap 5.3
+    --bs-font-sans-serif: var(--cf-font-family);
+    --bs-body-font-family: var(--cf-font-family);
     --bs-body-bg: var(--cf-bg);
     --bs-body-color: var(--cf-text);
     --bs-emphasis-color: var(--cf-text-strong);
@@ -106,6 +110,38 @@ $rgb-keys: (bg, surface, text, primary, accent, success, danger, warning, succes
     --mat-sys-outline-variant: var(--cf-border);
     --mat-sys-error: var(--cf-danger);
     --mat-sys-inverse-surface: var(--cf-tooltip-bg);
+
+    // Angular Material 3 & MDC typography -> unify on Heebo + Inter
+    --mat-sys-plain-font-family: var(--cf-font-family);
+    --mat-sys-brand-font-family: var(--cf-font-family);
+    --mat-sys-body-large-font: var(--cf-font-family);
+    --mat-sys-body-medium-font: var(--cf-font-family);
+    --mat-sys-body-small-font: var(--cf-font-family);
+    --mat-sys-label-large-font: var(--cf-font-family);
+    --mat-sys-label-medium-font: var(--cf-font-family);
+    --mat-sys-label-small-font: var(--cf-font-family);
+    --mat-sys-title-large-font: var(--cf-font-family);
+    --mat-sys-title-medium-font: var(--cf-font-family);
+    --mat-sys-title-small-font: var(--cf-font-family);
+    --mat-sys-headline-large-font: var(--cf-font-family);
+    --mat-sys-headline-medium-font: var(--cf-font-family);
+    --mat-sys-headline-small-font: var(--cf-font-family);
+    --mat-sys-display-large-font: var(--cf-font-family);
+    --mat-sys-display-medium-font: var(--cf-font-family);
+    --mat-sys-display-small-font: var(--cf-font-family);
+    --mat-menu-item-label-text-font: var(--cf-font-family);
+    --mat-option-label-text-font: var(--cf-font-family);
+    --mat-select-trigger-text-font: var(--cf-font-family);
+    --mat-table-header-headline-font: var(--cf-font-family);
+    --mat-table-row-item-label-text-font: var(--cf-font-family);
+    --mdc-filled-button-label-text-font: var(--cf-font-family);
+    --mdc-outlined-button-label-text-font: var(--cf-font-family);
+    --mdc-text-button-label-text-font: var(--cf-font-family);
+    --mdc-protected-button-label-text-font: var(--cf-font-family);
+    --mdc-snackbar-supporting-text-font: var(--cf-font-family);
+    --mdc-plain-tooltip-supporting-text-font: var(--cf-font-family);
+    --mdc-dialog-subhead-font: var(--cf-font-family);
+    --mdc-dialog-supporting-text-font: var(--cf-font-family);
   }
 
   // Bootstrap components that hardcode their colors per class (not via --bs-primary)

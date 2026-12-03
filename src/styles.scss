@@ -35,7 +35,7 @@ body {
 
 body {
     margin: 0;
-    font-family: 'Inter', 'Roboto', 'Helvetica Neue', sans-serif;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif);
 }
 
 // Shell: navbar takes its natural height, .app-content gets exactly the rest of the window
@@ -117,7 +117,7 @@ app-root {
     @bottom-center {
         content: counter(page) ' / ' counter(pages);
         direction: ltr;
-        font-family: 'Inter', 'Roboto', 'Helvetica Neue', sans-serif;
+        font-family: 'Inter', 'Heebo', sans-serif;
         font-size: 8pt;
         color: var(--cf-text-3);
     }
@@ -129,7 +129,7 @@ app-root {
     width: 100% !important;
     border-collapse: separate !important;
     border-spacing: 0 8px !important; // רווח בין שורות
-    font-family: 'Arial', sans-serif !important;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif) !important;
     font-size: 14px !important;
     color: $text-color-main !important;
 }
@@ -249,7 +249,7 @@ app-cash-flow-table .actions {
 .mat-mdc-tooltip .mdc-tooltip__surface {
     background: $tooltip-bg !important;
     color: $tooltip-text !important;
-    font-family: 'Inter', sans-serif !important;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif) !important;
     font-size: 0.78rem !important;
     font-weight: 500 !important;
     padding: 6px 12px !important;
@@ -262,18 +262,32 @@ app-cash-flow-table .actions {
     text-align: right !important;
 }
 
+/* ---------- Global Material Overlay Typography (menus, selects, dialogs, buttons) ---------- */
+.cdk-overlay-container,
+.mat-mdc-menu-panel,
+.mat-mdc-menu-item,
+.mat-mdc-menu-item .mat-mdc-menu-item-text,
+.mat-mdc-select-panel,
+.mat-mdc-option,
+.mat-mdc-option .mdc-list-item__primary-text,
+.mat-mdc-dialog-container,
+.mat-mdc-snack-bar-container,
+.mdc-button {
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif);
+}
+
 /* ---------- Row Color Menu ---------- */
 .mat-mdc-menu-panel.color-menu {
     min-width: 140px !important;
     border-radius: 12px !important;
     box-shadow: 0 8px 24px $shadow-menu !important;
     direction: rtl;
-    font-family: 'Heebo', 'Segoe UI', Tahoma, sans-serif !important;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif) !important;
 }
 
 .mat-mdc-menu-panel.color-menu .mat-mdc-menu-item.color-menu-item,
 .mat-mdc-menu-panel.color-menu .mat-mdc-menu-item {
-    font-family: 'Heebo', 'Segoe UI', Tahoma, sans-serif !important;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif) !important;
     font-size: 13px !important;
     height: 40px !important;
     min-height: 40px !important;
@@ -290,7 +304,7 @@ app-cash-flow-table .actions {
     align-items: center !important;
     gap: 10px !important;
     width: 100% !important;
-    font-family: 'Heebo', 'Segoe UI', Tahoma, sans-serif !important;
+    font-family: var(--cf-font-family, 'Heebo', 'Inter', sans-serif) !important;
     font-size: 13px !important;
     line-height: 1.4 !important;
 }
