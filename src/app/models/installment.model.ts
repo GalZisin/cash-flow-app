@@ -36,6 +36,7 @@ export interface PaymentOverride {
     date?: string;                // תאריך התשלום בפועל (YYYY-MM-DD)
     amount?: number;              // סכום בפועל כשהוא שונה מהמתוכנן
     description?: string;         // לתשלום נוסף שלא בלוח
+    loanId?: string;              // שיוך תשלום נוסף (x:) לרכיב הלוואה ספציפי
 }
 
 /** שורה בהיסטוריה / בתשלומים הקרובים של פריסה */

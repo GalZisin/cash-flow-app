@@ -139,11 +139,15 @@ export function resolvePayments(item: Installment, today: Date = new Date()): Re
     });
 
     // תשלומים נוספים שלא בלוח
+    const singleLoanId = resolvePaymentType(item) === 'loan' && item.loanComponents?.length === 1
+        ? item.loanComponents[0].id
+        : undefined;
     for (const override of overrides.values()) {
         if (!override.key.startsWith('x:') || override.status !== 'paid') continue;
         const date = normalizeDate(override.date) || todayStr;
         const amount = Number(override.amount) || 0;
-        resolved.push({ key: override.key, type: 'extra', dueDate: date, amount, description: override.description, paid: true, paidDate: date, paidAmount: amount, source: 'manual', skipped: false });
+        const loanId = override.loanId ?? singleLoanId;
+        resolved.push({ key: override.key, type: 'extra', dueDate: date, amount, description: override.description, loanId, paid: true, paidDate: date, paidAmount: amount, source: 'manual', skipped: false });
     }
 
     return resolved;

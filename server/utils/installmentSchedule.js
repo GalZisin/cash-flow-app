@@ -204,13 +204,18 @@ function getPaymentProgress(inst = {}, today = new Date()) {
     const paidAmount = entries.reduce((s, e) => s + e.paidAmount, 0) + extraPayments.reduce((s, x) => s + x.amount, 0);
     const paidCount = entries.filter((e) => e.paid).length;
     const unpaid = entries.filter((e) => !e.paid);
+    // For loans with an early payoffDate, payoffAmount already reflects the balance after any partial x: payments
+    const hasLoanPayoff = resolvePaymentType(inst) === 'loan' && (inst.loanComponents || []).some((l) => !!l?.payoffDate);
+    const remainingAmount = hasLoanPayoff && entries.length > 0
+        ? unpaid.reduce((s, e) => s + e.amount, 0)
+        : Math.max(0, scheduledTotal - paidAmount);
 
     return {
         entries,
         extraPayments,
         scheduledTotal,
         paidAmount,
-        remainingAmount: Math.max(0, scheduledTotal - paidAmount),
+        remainingAmount,
         paidCount,
         remainingCount: unpaid.length,
         totalCount: entries.length,

@@ -2,7 +2,7 @@ import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap, of, switchMap } from 'rxjs';
 import { Installment, InstallmentStatus, LoanComponentStatus, CashFlowWarning, InstallmentPaymentEntry, PaymentOverride } from '../models/installment.model';
-import { getOverrides, overridesAfterPay, overridesAfterReset, overridesAfterUnpay, ResolvedPayment, resolvePayments } from '../utils/installment-schedule.util';
+import { getOverrides, overridesAfterPay, overridesAfterReset, overridesAfterUnpay, ResolvedPayment, resolvePayments, resolvePaymentType } from '../utils/installment-schedule.util';
 import { environment } from '../../environments/environment';
 import { CashFlowService } from './cash-flow.service';
 
@@ -184,17 +184,24 @@ export class InstallmentService {
         // 1. סטטוס לכל הלוואה
         const loanStatuses: LoanComponentStatus[] = (item.loanComponents || []).map(loan => {
             const loanPayments = payments.filter(p => p.loanId === loan.id);
+            const scheduledLoanPayments = loanPayments.filter(p => p.type !== 'extra');
             const paidAmount = loanPayments.reduce((sum, p) => sum + p.paidAmount, 0);
-            const scheduledTotal = loanPayments.reduce((sum, p) => sum + p.amount, 0);
-            const unpaid = loanPayments.filter(p => !p.paid);
+            const scheduledTotal = scheduledLoanPayments.reduce((sum, p) => sum + p.amount, 0);
+            const unpaid = scheduledLoanPayments.filter(p => !p.paid);
+            const remainingAmount = loan.payoffDate && scheduledLoanPayments.length > 0
+                ? unpaid.reduce((sum, p) => sum + p.amount, 0)
+                : Math.max(0, scheduledTotal - paidAmount);
+            const progressPct = loan.payoffDate
+                ? progressOf(paidAmount, paidAmount + remainingAmount)
+                : progressOf(paidAmount, scheduledTotal);
             return {
                 loan,
                 paidAmount,
-                remainingAmount: Math.max(0, scheduledTotal - paidAmount),
-                progressPct: progressOf(paidAmount, scheduledTotal),
-                paidInstallments: loanPayments.filter(p => p.paid).length,
+                remainingAmount,
+                progressPct,
+                paidInstallments: scheduledLoanPayments.filter(p => p.paid).length,
                 monthsLeft: unpaid.length,
-                isCompleted: loanPayments.length > 0 && unpaid.length === 0,
+                isCompleted: scheduledLoanPayments.length > 0 && unpaid.length === 0,
                 history: loanPayments.filter(p => p.paid).map(toEntry).sort(byDate),
                 upcoming: unpaid.map(toEntry)
             };
@@ -205,8 +212,14 @@ export class InstallmentService {
         const installmentsOnly = scheduled.filter(p => p.type !== 'down');
         const paidAmount = payments.reduce((sum, p) => sum + p.paidAmount, 0);
         const scheduledTotal = scheduled.length > 0 ? scheduled.reduce((sum, p) => sum + p.amount, 0) : (Number(item.totalAmount) || 0);
-        const remainingAmount = Math.max(0, scheduledTotal - paidAmount);
-        const progressPct = progressOf(paidAmount, scheduledTotal);
+        // בהלוואה עם תאריך פירעון סופי (payoffDate), סכום הפירעון כבר משקף את היתרה אחרי פירעונות חלקיים (x:...)
+        const hasLoanPayoff = resolvePaymentType(item) === 'loan' && (item.loanComponents || []).some(l => !!l.payoffDate);
+        const remainingAmount = hasLoanPayoff && scheduled.length > 0
+            ? scheduled.filter(p => !p.paid).reduce((sum, p) => sum + p.amount, 0)
+            : Math.max(0, scheduledTotal - paidAmount);
+        const progressPct = hasLoanPayoff
+            ? progressOf(paidAmount, paidAmount + remainingAmount)
+            : progressOf(paidAmount, scheduledTotal);
         const isCompleted = scheduled.length > 0 ? scheduled.every(p => p.paid) : remainingAmount === 0;
         const monthsLeft = loanStatuses.length > 0
             ? Math.max(...loanStatuses.map(s => s.monthsLeft))
@@ -285,6 +298,15 @@ export class InstallmentService {
                         }
                         loans += currentPayment;
                     }
+
+                    // פירעונות חלקיים / תשלומים נוספים (x:...) משוקפים אוטומטית בתזרים של אותו חודש
+                    for (const o of item.paymentOverrides || []) {
+                        if (!o.key.startsWith('x:') || o.status !== 'paid' || !o.date) continue;
+                        const d = this.parseDate(o.date);
+                        if (d.getFullYear() === target.getFullYear() && d.getMonth() === target.getMonth()) {
+                            loans += Number(o.amount) || 0;
+                        }
+                    }
                 }
             } else {
                 const start = this.toMonthStart(item.startDate);
@@ -328,6 +350,19 @@ export class InstallmentService {
                             breakdown.push({
                                 name: `${item.name} (${loan.description || 'הלוואה'})`,
                                 amount: amount,
+                                isLoan: true
+                            });
+                        }
+                    }
+
+                    for (const o of item.paymentOverrides || []) {
+                        if (!o.key.startsWith('x:') || o.status !== 'paid' || !o.date) continue;
+                        const d = this.parseDate(o.date);
+                        const amt = Number(o.amount) || 0;
+                        if (amt > 0 && d.getFullYear() === target.getFullYear() && d.getMonth() === target.getMonth()) {
+                            breakdown.push({
+                                name: `${item.name} (${o.description || 'פירעון חלקי'})`,
+                                amount: amt,
                                 isLoan: true
                             });
                         }

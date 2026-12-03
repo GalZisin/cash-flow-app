@@ -3,9 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { Installment, LoanComponent, Milestone } from '../../../models/installment.model';
+import { Installment, LoanComponent, Milestone, PaymentOverride } from '../../../models/installment.model';
 import { MatIconModule } from '@angular/material/icon';
-// import { Installment, LoanComponent, Milestone } from '../../../models/installment.model';
+// import { Installment, LoanComponent, Milestone, PaymentOverride } from '../../../models/installment.model';
 
 @Component({
   selector: 'app-installment-form',
@@ -100,6 +100,31 @@ export class InstallmentFormComponent {
   emitRemoveMilestone(index: number) {
     this.removeMilestone.emit(index);
     this.updateParentTotals.emit(); // Ensure totals are updated after milestone removal
+  }
+
+  /** פירעונות חלקיים / תשלומים נוספים (מפתחות x:) */
+  get extraLoanPayments(): PaymentOverride[] {
+    return (this.form?.paymentOverrides || []).filter(o => o.key.startsWith('x:') && o.status === 'paid');
+  }
+
+  addExtraLoanPayment() {
+    if (!this.form) return;
+    const next: PaymentOverride = {
+      key: `x:${Date.now()}`,
+      status: 'paid',
+      date: new Date().toISOString().slice(0, 10),
+      amount: 0,
+      description: '',
+      loanId: this.form.loanComponents?.[0]?.id
+    };
+    this.form.paymentOverrides = [...(this.form.paymentOverrides || []), next];
+    this.cdr.detectChanges();
+  }
+
+  removeExtraLoanPayment(key: string) {
+    if (!this.form) return;
+    this.form.paymentOverrides = (this.form.paymentOverrides || []).filter(o => o.key !== key);
+    this.cdr.detectChanges();
   }
 
   // Helper to emit addLoanComponent

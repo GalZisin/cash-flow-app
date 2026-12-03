@@ -682,9 +682,11 @@ export class InstallmentsComponent implements OnInit {
         }));
 
         // תיקונים ידניים נשמרים רק לתשלומים שקיימים בלוח של הסוג הנוכחי (מקדמה / תשלומים / הלוואות / פעימות)
-        const overridePrefixes: Record<string, string[]> = { manual: ['m:'], loan: ['l:'], milestone: ['ms:', 'x:'] };
+        const overridePrefixes: Record<string, string[]> = { manual: ['m:'], loan: ['l:', 'x:'], milestone: ['ms:', 'x:'] };
         const allowedPrefixes = ['down', ...(overridePrefixes[currentForm.paymentType || 'manual'] || [])];
-        currentForm.paymentOverrides = (currentForm.paymentOverrides || []).filter(o => allowedPrefixes.some(p => o.key.startsWith(p)));
+        currentForm.paymentOverrides = (currentForm.paymentOverrides || [])
+            .filter(o => allowedPrefixes.some(p => o.key.startsWith(p)))
+            .map(o => o.key.startsWith('x:') ? { ...o, amount: Number(o.amount) || 0 } : o);
 
         // Update the form signal with the prepared data
         this.form.set(currentForm);
