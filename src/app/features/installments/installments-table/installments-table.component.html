@@ -86,7 +86,7 @@
                         @for (p of st.combinedPaymentHistory; track p.key) {
                           <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between">
                             <span>
-                              ✓ {{ p.date | date:'shortDate' }}
+                              ✓ {{ p.date | date:'dd/MM/yyyy' }}
                               @switch (p.type) {
                                 @case ('down') { ({{ 'INSTALLMENTS.DOWN_PAYMENT' | translate }}) }
                                 @case ('manual') { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }
@@ -147,7 +147,7 @@
                             <div class="bg-white inst-history-text p-2 mt-2 rounded shadow-sm border">
                               @for (p of ls.history; track p.key) {
                                 <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between">
-                                  <span>✓ {{ p.date | date:'shortDate' }} @if (p.index) { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }</span>
+                                  <span>✓ {{ p.date | date:'dd/MM/yyyy' }} @if (p.index) { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }</span>
                                   <span class="fw-bold">{{ p.amount | number:'1.0-0' }} ₪</span>
                                 </div>
                               }
@@ -163,7 +163,7 @@
                         @for (p of st.upcomingPayments | slice:0:upcomingLimit; track p.key) {
                           <div class="d-flex justify-content-between py-1 border-bottom-dashed small align-items-center">
                             <span>
-                              📅 {{ p.dueDate | date:'shortDate' }}
+                              📅 {{ p.dueDate | date:'dd/MM/yyyy' }}
                               @switch (p.type) {
                                 @case ('down') { ({{ 'INSTALLMENTS.DOWN_PAYMENT' | translate }}) }
                                 @case ('manual') { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }

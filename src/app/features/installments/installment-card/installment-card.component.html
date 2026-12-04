@@ -84,7 +84,7 @@
       @for (p of st.combinedPaymentHistory; track p.key) {
         <div class="text-muted border-bottom-dashed py-2 d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center gap-2">
-            <span>✓ {{ p.date | date:'shortDate' }}</span>
+            <span>✓ {{ p.date | date:'dd/MM/yyyy' }}</span>
             <span class="extra-small" [matTooltip]="(p.source === 'auto' ? 'INSTALLMENTS.AUTO_PAID_HINT' : 'INSTALLMENTS.MANUAL_PAID_HINT') | translate">
               {{ (p.source === 'auto' ? 'INSTALLMENTS.AUTO_PAID' : 'INSTALLMENTS.MANUAL_PAID') | translate }}
             </span>
@@ -102,7 +102,7 @@
       @for (p of skippedPayments; track p.key) {
         <div class="text-muted border-bottom-dashed py-2 d-flex justify-content-between align-items-center">
           <div class="d-flex align-items-center gap-2">
-            <span class="text-decoration-line-through">{{ p.dueDate | date:'shortDate' }}</span>
+            <span class="text-decoration-line-through">{{ p.dueDate | date:'dd/MM/yyyy' }}</span>
             <span class="extra-small">{{ 'INSTALLMENTS.SKIPPED' | translate }}</span>
             <button class="inst-icon-btn p-0 text-muted small" type="button" [matTooltip]="'INSTALLMENTS.RESET_AUTO' | translate" (click)="resetPayment.emit({ item: item, key: p.key })">⟲</button>
           </div>
@@ -169,7 +169,7 @@
               @for (p of ls.history; track p.key) {
                 <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between align-items-center">
                   <div class="d-flex align-items-center gap-2">
-                    <span>✓ {{ p.date | date:'shortDate' }}</span>
+                    <span>✓ {{ p.date | date:'dd/MM/yyyy' }}</span>
                     <span class="extra-small" [matTooltip]="(p.source === 'auto' ? 'INSTALLMENTS.AUTO_PAID_HINT' : 'INSTALLMENTS.MANUAL_PAID_HINT') | translate">
                       {{ (p.source === 'auto' ? 'INSTALLMENTS.AUTO_PAID' : 'INSTALLMENTS.MANUAL_PAID') | translate }}
                     </span>
@@ -182,7 +182,7 @@
                 @if (p.skipped) {
                   <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center gap-2">
-                      <span class="text-decoration-line-through">{{ p.dueDate | date:'shortDate' }}</span>
+                      <span class="text-decoration-line-through">{{ p.dueDate | date:'dd/MM/yyyy' }}</span>
                       <span class="extra-small">{{ 'INSTALLMENTS.SKIPPED' | translate }}</span>
                       <button class="btn btn-link p-0 text-muted small inst-line-height-reset" type="button" (click)="resetPayment.emit({ item: item, key: p.key })" [matTooltip]="'INSTALLMENTS.RESET_AUTO' | translate">⟲</button>
                     </div>
