@@ -258,6 +258,26 @@ export class InstallmentService {
         return new Date(y, m - 1, 1);
     }
 
+    private getLoanMonthAmount(item: Installment, loan: NonNullable<Installment['loanComponents']>[number], target: Date): number {
+        const start = this.toMonthStart(loan.startDate);
+        const end = new Date(start.getFullYear(), start.getMonth() + loan.installmentsCount, 1);
+
+        if (loan.payoffDate) {
+            const payoff = this.parseDate(loan.payoffDate);
+            if (target.getFullYear() === payoff.getFullYear() && target.getMonth() === payoff.getMonth()) {
+                return loan.payoffAmount || 0;
+            }
+            if (target > payoff) return 0;
+        }
+        if (target < start || target >= end) return 0;
+
+        const monthIndex = (target.getFullYear() - start.getFullYear()) * 12 + (target.getMonth() - start.getMonth()) + 1;
+        const override = (item.paymentOverrides || []).find(o => o.key === `l:${loan.id}:${monthIndex}`);
+        if (override?.status === 'skipped') return 0;
+        if (override?.status === 'paid' && override.amount !== undefined) return Number(override.amount) || 0;
+        return loan.monthlyPayment;
+    }
+
     getMonthlyInstallmentsForMonth(targetMonthDate: Date, allInstallments: Installment[]): { installments: number, loans: number } {
         let installments = 0;
         let loans = 0;
@@ -280,23 +300,7 @@ export class InstallmentService {
             if (item.loanComponents && item.loanComponents.length > 0) {
                 if (item.paymentType === 'loan') {
                     for (const loan of item.loanComponents) {
-                        const start = this.toMonthStart(loan.startDate);
-                        const end = new Date(start.getFullYear(), start.getMonth() + loan.installmentsCount, 1);
-
-                        let currentPayment = 0;
-                        if (loan.payoffDate) {
-                            const payoff = this.parseDate(loan.payoffDate);
-                            if (target.getFullYear() === payoff.getFullYear() && target.getMonth() === payoff.getMonth()) {
-                                currentPayment = loan.payoffAmount || 0;
-                            } else if (target > payoff) {
-                                currentPayment = 0;
-                            } else if (target >= start && target < end) {
-                                currentPayment = loan.monthlyPayment;
-                            }
-                        } else if (target >= start && target < end) {
-                            currentPayment = loan.monthlyPayment;
-                        }
-                        loans += currentPayment;
+                        loans += this.getLoanMonthAmount(item, loan, target);
                     }
 
                     // פירעונות חלקיים / תשלומים נוספים (x:...) משוקפים אוטומטית בתזרים של אותו חודש
@@ -331,20 +335,7 @@ export class InstallmentService {
             if (item.paymentType === 'loan') {
                 if (item.loanComponents && item.loanComponents.length > 0) {
                     for (const loan of item.loanComponents) {
-                        const start = this.toMonthStart(loan.startDate);
-                        const end = new Date(start.getFullYear(), start.getMonth() + loan.installmentsCount, 1);
-
-                        let amount = 0;
-                        if (loan.payoffDate) {
-                            const payoff = this.parseDate(loan.payoffDate);
-                            if (target.getFullYear() === payoff.getFullYear() && target.getMonth() === payoff.getMonth()) {
-                                amount = loan.payoffAmount || 0;
-                            } else if (target < payoff && target >= start) {
-                                amount = loan.monthlyPayment;
-                            }
-                        } else if (target >= start && target < end) {
-                            amount = loan.monthlyPayment;
-                        }
+                        const amount = this.getLoanMonthAmount(item, loan, target);
 
                         if (amount > 0) {
                             breakdown.push({
