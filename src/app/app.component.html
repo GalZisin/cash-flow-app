@@ -1,15 +1,15 @@
 <nav class="app-navbar px-3">
   <div class="navbar-top d-flex justify-content-end align-items-center">
     <div class="navbar-actions d-flex align-items-center gap-2">
-      <button class="btn btn-sm navbar-btn" type="button" (click)="lang.toggle()"
+      <button class="btn btn-sm navbar-btn d-inline-flex align-items-center gap-1" type="button" (click)="lang.toggle()"
         [title]="'LANG_BUTTON' | translate" [attr.aria-label]="'LANG_BUTTON' | translate">
-        🌐 {{ 'LANG_BUTTON' | translate }}
+        <mat-icon class="cf-ui-icon-sm">language</mat-icon> {{ 'LANG_BUTTON' | translate }}
       </button>
-      <button class="btn btn-sm navbar-btn theme-toggle-btn" type="button"
+      <button class="btn btn-sm navbar-btn theme-toggle-btn d-inline-flex align-items-center justify-content-center" type="button"
         (click)="theme.toggleTheme()"
         [title]="theme.isDarkMode() ? 'מצב בהיר' : 'מצב כהה'"
         [attr.aria-label]="theme.isDarkMode() ? 'מצב בהיר' : 'מצב כהה'">
-        {{ theme.isDarkMode() ? '☀️' : '🌙' }}
+        <mat-icon class="cf-ui-icon">{{ theme.isDarkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
       </button>
       <app-theme-picker />
     </div>
@@ -17,33 +17,33 @@
 
   <ul class="nav nav-tabs border-0">
     <li class="nav-item">
-      <a class="nav-link" routerLink="/cashflow" routerLinkActive="active">
-        💰 {{ 'TABS.CASH_FLOW' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/cashflow" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">account_balance_wallet</mat-icon> {{ 'TABS.CASH_FLOW' | translate }}
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" routerLink="/investments" routerLinkActive="active">
-        📈 {{ 'TABS.INVESTMENTS' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/investments" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">trending_up</mat-icon> {{ 'TABS.INVESTMENTS' | translate }}
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" routerLink="/installments" routerLinkActive="active">
-        🛒 {{ 'TABS.INSTALLMENTS' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/installments" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">credit_card</mat-icon> {{ 'TABS.INSTALLMENTS' | translate }}
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" routerLink="/budget" routerLinkActive="active">
-        🎯 {{ 'TABS.BUDGET' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/budget" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">track_changes</mat-icon> {{ 'TABS.BUDGET' | translate }}
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" routerLink="/goals" routerLinkActive="active">
-        🧭 {{ 'TABS.GOALS' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/goals" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">flag</mat-icon> {{ 'TABS.GOALS' | translate }}
       </a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" routerLink="/ai" routerLinkActive="active">
-        🤖 {{ 'TABS.AI' | translate }}
+      <a class="nav-link d-inline-flex align-items-center gap-1" routerLink="/ai" routerLinkActive="active">
+        <mat-icon class="cf-ui-icon">auto_awesome</mat-icon> {{ 'TABS.AI' | translate }}
       </a>
     </li>
   </ul>

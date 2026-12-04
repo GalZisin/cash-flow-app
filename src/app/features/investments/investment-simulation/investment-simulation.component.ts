@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { InvestmentService } from '../../../services/investment.service';
 
 const W = 720, H = 320, PAD = { top: 12, right: 16, bottom: 32, left: 64 };
@@ -12,7 +13,7 @@ const CH = H - PAD.top - PAD.bottom;
 @Component({
   selector: 'app-investment-simulation',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule, MatIconModule],
   templateUrl: './investment-simulation.component.html',
   styleUrl: './investment-simulation.component.scss',
 

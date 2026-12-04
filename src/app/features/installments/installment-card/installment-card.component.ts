@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter } from 
 import { CommonModule } from '@angular/common';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { Installment, InstallmentPaymentEntry, InstallmentStatus, LoanComponent } from '../../../models/installment.model';
 @Component({
   selector: 'app-installment-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, TranslateModule, MatTooltipModule],
+  imports: [CommonModule, TranslateModule, MatTooltipModule, MatIconModule],
   templateUrl: './installment-card.component.html',
   styleUrl: './installment-card.component.scss'
 })

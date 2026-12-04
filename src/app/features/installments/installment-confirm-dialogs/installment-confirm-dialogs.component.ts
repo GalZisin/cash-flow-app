@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter } from 
 
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { MatIconModule } from '@angular/material/icon';
 import { CashFlowWarning, Installment } from '../../../models/installment.model';
 // import { CashFlowWarning, Installment, LoanComponent } from '../../../models/installment.model';
 
@@ -9,7 +10,7 @@ import { CashFlowWarning, Installment } from '../../../models/installment.model'
   selector: 'app-installment-confirm-dialogs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, TranslateModule],
+  imports: [FormsModule, TranslateModule, MatIconModule],
   templateUrl: './installment-confirm-dialogs.component.html',
   styleUrl: './installment-confirm-dialogs.component.scss'
 })

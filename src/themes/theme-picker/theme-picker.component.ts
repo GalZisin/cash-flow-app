@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, signal, viewChildren } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
+import { MatIconModule } from '@angular/material/icon';
 import { ThemeService } from '../../app/services/theme.service';
 import { LanguageService } from '../../app/services/language.service';
 import { ThemeDefinition, ThemeMode } from '../theme.registry';
@@ -11,7 +12,7 @@ import { ThemeDefinition, ThemeMode } from '../theme.registry';
 @Component({
   selector: 'app-theme-picker',
   standalone: true,
-  imports: [TranslateModule],
+  imports: [TranslateModule, MatIconModule],
   templateUrl: './theme-picker.component.html',
   styleUrl: './theme-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush

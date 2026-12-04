@@ -7,7 +7,7 @@
   [attr.aria-label]="'THEME.BUTTON' | translate">
   <span class="theme-dot" aria-hidden="true"
     [style.background]="theme.isDarkMode() ? theme.currentTheme().preview.dark.primary : theme.currentTheme().preview.light.primary"></span>
-  🎨
+  <mat-icon class="cf-ui-icon">palette</mat-icon>
 </button>
 
 @if (open()) {
@@ -17,10 +17,10 @@
     <div class="theme-menu-header">
       <span class="theme-menu-title">{{ 'THEME.TITLE' | translate }}</span>
       <div class="mode-switch" role="group" [attr.aria-label]="'THEME.MODE' | translate">
-        <button type="button" class="mode-btn" [class.active]="!theme.isDarkMode()" [attr.aria-pressed]="!theme.isDarkMode()"
-          (click)="setMode('light')" data-testid="mode-light">☀️ {{ 'THEME.LIGHT' | translate }}</button>
-        <button type="button" class="mode-btn" [class.active]="theme.isDarkMode()" [attr.aria-pressed]="theme.isDarkMode()"
-          (click)="setMode('dark')" data-testid="mode-dark">🌙 {{ 'THEME.DARK' | translate }}</button>
+        <button type="button" class="mode-btn d-inline-flex align-items-center gap-1" [class.active]="!theme.isDarkMode()" [attr.aria-pressed]="!theme.isDarkMode()"
+          (click)="setMode('light')" data-testid="mode-light"><mat-icon class="cf-ui-icon-sm">light_mode</mat-icon> {{ 'THEME.LIGHT' | translate }}</button>
+        <button type="button" class="mode-btn d-inline-flex align-items-center gap-1" [class.active]="theme.isDarkMode()" [attr.aria-pressed]="theme.isDarkMode()"
+          (click)="setMode('dark')" data-testid="mode-dark"><mat-icon class="cf-ui-icon-sm">dark_mode</mat-icon> {{ 'THEME.DARK' | translate }}</button>
       </div>
     </div>
 
@@ -46,7 +46,7 @@
             <span class="theme-name">{{ name(t) }}</span>
             <span class="theme-desc">{{ description(t) }}</span>
           </span>
-          <span class="check" aria-hidden="true">{{ t.id === theme.themeId() ? '✓' : '' }}</span>
+          <span class="check" aria-hidden="true">@if (t.id === theme.themeId()) { <mat-icon class="cf-ui-icon-sm">check</mat-icon> }</span>
         </button>
       }
     </div>

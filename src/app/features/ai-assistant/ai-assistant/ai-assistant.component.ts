@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { extractServerMessage } from '../../../interceptors/http.interceptor';
 import { AiChatError, AiInsight, AiService, AiUsage, ChatMessage, FinancialSummary, InsightType, InsightsDashboard, ScenarioRequest, ScenarioResult } from '../../../services/ai.service';
 import { ChatUsageMeterComponent } from './chat-usage-meter.component';
@@ -28,7 +29,7 @@ type DashboardView = 'overview' | 'sankey' | 'pie';
   selector: 'app-ai-assistant',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule, MatTooltipModule, AiSankeyDiagramComponent, ExpensePieChartComponent, CashFlowChartsComponent, ChatUsageMeterComponent], // ReactiveFormsModule already here
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule, MatTooltipModule, MatIconModule, AiSankeyDiagramComponent, ExpensePieChartComponent, CashFlowChartsComponent, ChatUsageMeterComponent], // ReactiveFormsModule already here
   templateUrl: './ai-assistant.component.html',
   styleUrl: './ai-assistant.component.scss'
 })

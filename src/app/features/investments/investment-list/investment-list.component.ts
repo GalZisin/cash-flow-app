@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { Investment, InvestmentCurrency } from '../../../models/investment.model';
 import { InvestmentService } from '../../../services/investment.service';
 import { DEFAULT_USD_ILS_RATE, effectiveUsdIlsRate } from '../../../services/exchange-rate.service';
@@ -11,7 +12,7 @@ import { DEFAULT_USD_ILS_RATE, effectiveUsdIlsRate } from '../../../services/exc
   selector: 'app-investment-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule],
+  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule, MatIconModule],
   templateUrl: './investment-list.component.html',
   styleUrl: './investment-list.component.scss',
 })

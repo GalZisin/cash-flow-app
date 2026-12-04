@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { Investment, Snapshot, Transaction, SimulationRule, PeriodReturn, InvestmentCurrency } from '../../../models/investment.model';
 import { InvestmentService } from '../../../services/investment.service';
 import { ExchangeRateService, DEFAULT_USD_ILS_RATE } from '../../../services/exchange-rate.service';
@@ -16,7 +17,7 @@ const CH = H - PAD.top - PAD.bottom;
 @Component({
   selector: 'app-investment-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule, DecimalPipe, InvestmentGlossaryComponent],
+  imports: [CommonModule, FormsModule, TranslateModule, MatTooltipModule, MatIconModule, DecimalPipe, InvestmentGlossaryComponent],
   templateUrl: './investment-detail.component.html',
   styleUrl: './investment-detail.component.scss'
 })

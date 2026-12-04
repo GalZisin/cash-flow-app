@@ -8,14 +8,14 @@
             class="toggle-btn" 
             [class.active]="activeTab() === 'goals'" 
             (click)="setActiveTab('goals')">
-            📋 {{ 'GOALS.TAB_GOALS' | translate }}
+            <mat-icon class="cf-ui-icon-sm">checklist</mat-icon> {{ 'GOALS.TAB_GOALS' | translate }}
           </button>
           <button 
             type="button" 
             class="toggle-btn simulation-tab-btn" 
             [class.active]="activeTab() === 'simulation'" 
             (click)="setActiveTab('simulation')">
-            🔍 {{ 'GOALS.TAB_SIMULATION' | translate }}
+            <mat-icon class="cf-ui-icon-sm">science</mat-icon> {{ 'GOALS.TAB_SIMULATION' | translate }}
           </button>
         </div>
       </div>
@@ -32,7 +32,7 @@
         type="button" 
         (click)="refreshSimulationFromOriginal()"
         [attr.aria-label]="'GOALS.REFRESH_FROM_ORIGINAL' | translate">
-        <span class="refresh-icon">🔄</span> {{ 'GOALS.REFRESH_FROM_ORIGINAL' | translate }}
+        <mat-icon class="refresh-icon cf-ui-icon-sm">refresh</mat-icon> {{ 'GOALS.REFRESH_FROM_ORIGINAL' | translate }}
       </button>
       <button 
         *ngIf="activeTab() === 'goals'"

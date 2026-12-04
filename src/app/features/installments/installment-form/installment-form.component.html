@@ -11,7 +11,7 @@
       </span>
       <button class="inst-close-btn" type="button" (click)="closeForm.emit()"
         [attr.aria-label]="'INSTALLMENTS.CANCEL' | translate" [attr.title]="'INSTALLMENTS.CANCEL' | translate">
-        ✕
+        <mat-icon class="cf-ui-icon-sm">close</mat-icon>
       </button>
     </div>
 
@@ -170,7 +170,7 @@
           <div class="col-1 text-center">
             <button type="button" class="btn btn-link text-danger p-0" (click)="emitRemoveLoanComponent(idx)"
               [attr.title]="'INSTALLMENTS.DELETE' | translate" [attr.aria-label]="'INSTALLMENTS.DELETE' | translate">
-              ✕
+              <mat-icon class="cf-ui-icon-sm">close</mat-icon>
             </button>
           </div>
         </div>
@@ -216,7 +216,7 @@
                 <div class="col-1 text-center">
                   <button type="button" class="btn btn-link text-danger p-0" (click)="removeExtraLoanPayment(extra.key)"
                     [attr.title]="'INSTALLMENTS.DELETE' | translate" [attr.aria-label]="'INSTALLMENTS.DELETE' | translate">
-                    ✕
+                    <mat-icon class="cf-ui-icon-sm">close</mat-icon>
                   </button>
                 </div>
               </div>
@@ -285,7 +285,7 @@
           <div class="col-1 text-center">
             <button type="button" class="btn btn-link text-danger p-0" (click)="emitRemoveMilestone(idx)"
               [attr.title]="'INSTALLMENTS.DELETE' | translate" [attr.aria-label]="'INSTALLMENTS.DELETE' | translate">
-              ✕
+              <mat-icon class="cf-ui-icon-sm">close</mat-icon>
             </button>
           </div>
         </div>

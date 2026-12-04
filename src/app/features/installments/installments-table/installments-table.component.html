@@ -54,19 +54,19 @@
             <div class="d-flex justify-content-center gap-1">
               <div class="inst-icon-slot">
                 @if (st.loanStatuses.length === 0 && st.paidInstallments > 0) {
-                  <button class="btn btn-link btn-sm p-0 text-muted" (click)="undoInstallmentPayment(st.installment)" [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate">↺</button>
+                  <button class="btn btn-link btn-sm p-0 text-muted" (click)="undoInstallmentPayment(st.installment)" [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate"><mat-icon class="cf-ui-icon-sm">undo</mat-icon></button>
                 }
               </div>
               <div class="inst-icon-slot">
                 @if (st.loanStatuses.length === 0 && !st.isCompleted) {
-                  <button class="btn btn-link btn-sm p-0 text-success" (click)="markInstallmentAsPaid(st.installment)" [attr.title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate">✅</button>
+                  <button class="btn btn-link btn-sm p-0 text-success" (click)="markInstallmentAsPaid(st.installment)" [attr.title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate"><mat-icon class="cf-ui-icon-sm">check_circle</mat-icon></button>
                 }
               </div>
               <div class="inst-icon-slot">
-                <button class="btn btn-link btn-sm p-0" (click)="openEdit.emit(st.installment)" [attr.title]="'INSTALLMENTS.EDIT' | translate" [matTooltip]="'INSTALLMENTS.EDIT' | translate" [attr.aria-label]="'INSTALLMENTS.EDIT' | translate">✏️</button>
+                <button class="btn btn-link btn-sm p-0" (click)="openEdit.emit(st.installment)" [attr.title]="'INSTALLMENTS.EDIT' | translate" [matTooltip]="'INSTALLMENTS.EDIT' | translate" [attr.aria-label]="'INSTALLMENTS.EDIT' | translate"><mat-icon class="cf-ui-icon-sm">edit</mat-icon></button>
               </div>
               <div class="inst-icon-slot">
-                <button class="btn btn-link btn-sm p-0 text-danger" (click)="confirmDelete.emit(st.installment.id)" [attr.title]="'INSTALLMENTS.DELETE' | translate" [matTooltip]="'INSTALLMENTS.DELETE' | translate" [attr.aria-label]="'INSTALLMENTS.DELETE' | translate">✕</button>
+                <button class="btn btn-link btn-sm p-0 text-danger" (click)="confirmDelete.emit(st.installment.id)" [attr.title]="'INSTALLMENTS.DELETE' | translate" [matTooltip]="'INSTALLMENTS.DELETE' | translate" [attr.aria-label]="'INSTALLMENTS.DELETE' | translate"><mat-icon class="cf-ui-icon-sm">close</mat-icon></button>
               </div>
             </div>
           </td>
@@ -86,7 +86,7 @@
                         @for (p of st.combinedPaymentHistory; track p.key) {
                           <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between">
                             <span>
-                              ✓ {{ p.date | date:'dd/MM/yyyy' }}
+                              <mat-icon class="cf-ui-icon-sm text-success">check</mat-icon> {{ p.date | date:'dd/MM/yyyy' }}
                               @switch (p.type) {
                                 @case ('down') { ({{ 'INSTALLMENTS.DOWN_PAYMENT' | translate }}) }
                                 @case ('manual') { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }
@@ -97,7 +97,7 @@
                                 {{ (p.source === 'auto' ? 'INSTALLMENTS.AUTO_PAID' : 'INSTALLMENTS.MANUAL_PAID') | translate }}
                               </span>
                               @if (p.type !== 'down') {
-                                <button class="btn btn-link p-0 text-muted" type="button" (click)="undoPayment.emit({ item: st.installment, key: p.key })" [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate">↺</button>
+                                <button class="btn btn-link p-0 text-muted" type="button" (click)="undoPayment.emit({ item: st.installment, key: p.key })" [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate"><mat-icon class="cf-ui-icon-sm">undo</mat-icon></button>
                               }
                             </span>
                             <span class="fw-bold">{{ p.amount | number:'1.0-0' }} ₪</span>
@@ -123,17 +123,17 @@
                             <span class="fw-bold cursor-pointer" (click)="toggleLoanHistory.emit(ls.loan.id)">
                               {{ ls.loan.description || 'הלוואה' }} ({{ ls.progressPct }}%)
                               <small class="text-muted ms-1">({{ ls.monthsLeft }} חודשים נותרו)</small>
-                              <span class="ms-1 inst-toggle-arrow">{{ expandedLoans[ls.loan.id] ? '▼' : '▶' }}</span> 
+                              <span class="ms-1 inst-toggle-arrow"><mat-icon class="cf-ui-icon-sm">{{ expandedLoans[ls.loan.id] ? 'expand_more' : 'chevron_right' }}</mat-icon></span> 
                             </span>
                             <div class="d-flex align-items-center gap-2">
                               <span class="text-muted small">{{ ls.paidAmount | number:'1.0-0' }} / {{ ls.loan.totalLoanAmount | number:'1.0-0' }} ₪</span>
                               <div class="d-flex gap-1">
                                 @if (ls.paidInstallments > 0) {
                                   <button class="btn btn-link p-0 text-muted inst-line-height-reset" type="button" 
-                                  [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate" (click)="undoLoanPayment(st.installment, ls.loan.id)">↺</button>
+                                  [attr.title]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [matTooltip]="'INSTALLMENTS.UNDO_PAYMENT' | translate" [attr.aria-label]="'INSTALLMENTS.UNDO_PAYMENT' | translate" (click)="undoLoanPayment(st.installment, ls.loan.id)"><mat-icon class="cf-ui-icon-sm">undo</mat-icon></button>
                                 }
                                 @if (!ls.isCompleted) {
-                                <button class="btn btn-link p-0 text-success inst-line-height-reset" type="button" [title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate" (click)="markLoanAsPaid(st.installment, ls.loan)">✅</button>
+                                <button class="btn btn-link p-0 text-success inst-line-height-reset" type="button" [title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate" (click)="markLoanAsPaid(st.installment, ls.loan)"><mat-icon class="cf-ui-icon-sm">check_circle</mat-icon></button>
                                 }
                               </div>
                             </div>
@@ -147,7 +147,7 @@
                             <div class="bg-white inst-history-text p-2 mt-2 rounded shadow-sm border">
                               @for (p of ls.history; track p.key) {
                                 <div class="text-muted border-bottom-dashed py-1 d-flex justify-content-between">
-                                  <span>✓ {{ p.date | date:'dd/MM/yyyy' }} @if (p.index) { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }</span>
+                                  <span><mat-icon class="cf-ui-icon-sm text-success">check</mat-icon> {{ p.date | date:'dd/MM/yyyy' }} @if (p.index) { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }</span>
                                   <span class="fw-bold">{{ p.amount | number:'1.0-0' }} ₪</span>
                                 </div>
                               }
@@ -163,7 +163,7 @@
                         @for (p of st.upcomingPayments | slice:0:upcomingLimit; track p.key) {
                           <div class="d-flex justify-content-between py-1 border-bottom-dashed small align-items-center">
                             <span>
-                              📅 {{ p.dueDate | date:'dd/MM/yyyy' }}
+                              <mat-icon class="cf-ui-icon-sm">event</mat-icon> {{ p.dueDate | date:'dd/MM/yyyy' }}
                               @switch (p.type) {
                                 @case ('down') { ({{ 'INSTALLMENTS.DOWN_PAYMENT' | translate }}) }
                                 @case ('manual') { ({{ 'INSTALLMENTS.PAYMENT_NO' | translate }} {{ p.index }}) }
@@ -174,10 +174,10 @@
                             </span>
                             <div class="d-flex gap-1">
                               @if (p.skipped) {
-                                <button class="btn btn-link p-0 text-muted" type="button" (click)="resetPayment.emit({ item: st.installment, key: p.key })" [title]="'INSTALLMENTS.RESET_AUTO' | translate" [matTooltip]="'INSTALLMENTS.RESET_AUTO' | translate" [attr.aria-label]="'INSTALLMENTS.RESET_AUTO' | translate">⟲</button>
+                                <button class="btn btn-link p-0 text-muted" type="button" (click)="resetPayment.emit({ item: st.installment, key: p.key })" [title]="'INSTALLMENTS.RESET_AUTO' | translate" [matTooltip]="'INSTALLMENTS.RESET_AUTO' | translate" [attr.aria-label]="'INSTALLMENTS.RESET_AUTO' | translate"><mat-icon class="cf-ui-icon-sm">restart_alt</mat-icon></button>
                               }
                               @if (p.type === 'milestone' && p.milestoneId) {
-                                <button class="btn btn-link p-0 text-success" (click)="emitMarkMilestoneAsPaid(st.installment, p.milestoneId!)" [title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate">✅</button>
+                                <button class="btn btn-link p-0 text-success" (click)="emitMarkMilestoneAsPaid(st.installment, p.milestoneId!)" [title]="'INSTALLMENTS.MARK_PAID' | translate" [matTooltip]="'INSTALLMENTS.MARK_PAID' | translate" [attr.aria-label]="'INSTALLMENTS.MARK_PAID' | translate"><mat-icon class="cf-ui-icon-sm">check_circle</mat-icon></button>
                               }
                             </div>
                             <span class="fw-bold">{{ p.amount | number:'1.0-0' }} ₪</span>

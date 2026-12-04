@@ -56,7 +56,7 @@
           {{ pct(inv)! > 0 ? '▲' : pct(inv)! < 0 ? '▼' : '' }} {{ pct(inv)! | number:'1.1-1' }}% </div>
             }
         </div>
-        <span class="inv-chevron">{{ inv.id === selectedId ? '▲' : '▼' }}</span>
+        <span class="inv-chevron"><mat-icon class="cf-ui-icon-sm">{{ inv.id === selectedId ? 'expand_less' : 'expand_more' }}</mat-icon></span>
         <button aria-label="delete-btn" class="delete-btn" [matTooltip]="'INVESTMENTS.DELETE_TOOLTIP' | translate"
           (click)="$event.stopPropagation(); confirmDelete(inv)">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"

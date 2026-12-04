@@ -3,6 +3,7 @@ import { Component, OnInit, signal, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatIconModule } from '@angular/material/icon';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
 import { FinancialGoal, GoalMilestone, GoalType, GoalScheduleType } from '../../models/goal.model';
@@ -12,7 +13,7 @@ import { CashFlowTableComponent } from '../cash-flow/cash-flow-table/cash-flow-t
 
 @Component({
     selector: 'app-goals', standalone: true,
-    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule, MatSnackBarModule, CashFlowTableComponent],
+    imports: [CommonModule, FormsModule, ReactiveFormsModule, TranslateModule, MatSnackBarModule, MatIconModule, CashFlowTableComponent],
     templateUrl: './goals.component.html', styleUrl: './goals.component.scss'
 })
 export class GoalsComponent implements OnInit {
